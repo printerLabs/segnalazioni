@@ -1,0 +1,27 @@
+import { useEffect, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from './firebase.js';
+
+const cache = new Map();
+
+// Dati personali dell'autore: solo per lo staff (le regole negano la lettura agli altri utenti).
+export function Autore({ uid }) {
+  const [u, setU] = useState(cache.get(uid));
+  useEffect(() => {
+    if (cache.has(uid)) return setU(cache.get(uid));
+    let on = true;
+    getDoc(doc(db, 'users', uid))
+      .then((s) => {
+        cache.set(uid, s.data() || null);
+        if (on) setU(s.data() || null);
+      })
+      .catch(() => {});
+    return () => { on = false; };
+  }, [uid]);
+  if (!u) return null;
+  return (
+    <p className="autore small">
+      <strong>{u.nome} {u.cognome}</strong>{u.eta ? `, ${u.eta} anni` : ''} · <a href={`tel:${u.telefono}`}>{u.telefono}</a> · {u.email}
+    </p>
+  );
+}

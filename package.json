@@ -1,0 +1,27 @@
+{
+  "name": "segnalazioni",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev:utenti": "vite --mode utenti",
+    "dev:responsabili": "vite --mode responsabili",
+    "dev:stazione": "vite --mode stazione",
+    "dev:admin": "vite --mode admin",
+    "build:utenti": "vite build --mode utenti",
+    "build:responsabili": "vite build --mode responsabili",
+    "build:stazione": "vite build --mode stazione",
+    "build:admin": "vite build --mode admin",
+    "build": "npm run build:utenti && npm run build:responsabili && npm run build:stazione && npm run build:admin",
+    "deploy": "npm run build && firebase deploy"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.5"
+  }
+}
