@@ -34,31 +34,9 @@ Serve il piano **Blaze** (Cloud Functions).
 
 1. Console Firebase: attivare Authentication (Email/Password), Firestore, Storage, Cloud Messaging.
 2. La configurazione web e la chiave VAPID sono già in `.env`.
-3. Creare i 4 siti in Hosting (i target sono già collegati in `.firebaserc`):
-
-```bash
-npm install
-npm --prefix functions install
-firebase login
-firebase hosting:sites:create assopol-b5c5c-utenti
-firebase hosting:sites:create assopol-b5c5c-responsabili
-firebase hosting:sites:create assopol-b5c5c-stazione
-firebase hosting:sites:create assopol-b5c5c-admin
-```
-
-4. Deploy di tutto (regole, functions, 4 siti):
-
-```bash
-npm run deploy
-```
-
-5. Creare il primo super admin (chiave: Impostazioni progetto > Account di servizio > Genera nuova chiave privata; non va messa nel repository):
-
-```bash
-cd functions
-GOOGLE_APPLICATION_CREDENTIALS=/percorso/serviceAccount.json node scripts/crea-admin.js admin@esempio.it PASSWORD
-```
-
+3. Deploy automatico con GitHub Actions (`.github/workflows/deploy.yml`): a ogni push su `main` vengono pubblicati regole, functions e i 4 siti (creati al primo giro se mancano). Serve il secret `FIREBASE_SERVICE_ACCOUNT` nel repository: il JSON di una chiave dell'account di servizio con permessi di deploy sul progetto.
+4. Primo super admin: Actions > "Crea super admin" > Run workflow, con la propria email. Poi nell'app admin usare "Password dimenticata?" per scegliere la password.
+5. In alternativa, dal proprio computer: `firebase login`, `npm run deploy`, e `node scripts/crea-admin.js email password` dentro `functions` con `GOOGLE_APPLICATION_CREDENTIALS` impostata.
 6. Entrare nell'app admin, creare le liste e l'utenza della stazione operativa.
 
 ## Sviluppo

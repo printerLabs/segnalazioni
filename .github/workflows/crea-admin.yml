@@ -1,0 +1,35 @@
+name: Crea super admin
+
+# Da lanciare a mano: Actions > Crea super admin > Run workflow.
+# Crea l'utenza con una password casuale: la si imposta poi con "Password dimenticata?" nell'app admin.
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: Email del super admin
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  crea:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --prefix functions
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Crea utenza
+        working-directory: functions
+        env:
+          ADMIN_EMAIL: ${{ inputs.email }}
+        run: node scripts/crea-admin.js "$ADMIN_EMAIL"

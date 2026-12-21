@@ -1,0 +1,50 @@
+name: Deploy Firebase
+
+# Pubblica regole, Cloud Functions e le 4 app a ogni push su main (o a mano da Actions > Run workflow).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy-firebase
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: assopol-b5c5c
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa dipendenze
+        run: |
+          npm ci
+          npm ci --prefix functions
+
+      - name: Compila le 4 app
+        run: npm run build
+
+      - name: Accesso a Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Crea i siti Hosting mancanti
+        run: |
+          for app in utenti responsabili stazione admin; do
+            site="$PROJECT-$app"
+            npx --yes firebase-tools hosting:sites:get "$site" --project "$PROJECT" >/dev/null 2>&1 \
+              || npx --yes firebase-tools hosting:sites:create "$site" --project "$PROJECT" --non-interactive
+          done
+
+      - name: Deploy
+        run: npx --yes firebase-tools deploy --project "$PROJECT" --non-interactive --force
