@@ -1,0 +1,13 @@
+{
+  "projects": { "default": "assopol-b5c5c" },
+  "targets": {
+    "assopol-b5c5c": {
+      "hosting": {
+        "utenti": ["assopol-b5c5c-utenti"],
+        "responsabili": ["assopol-b5c5c-responsabili"],
+        "stazione": ["assopol-b5c5c-stazione"],
+        "admin": ["assopol-b5c5c-admin"]
+      }
+    }
+  }
+}
