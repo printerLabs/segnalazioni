@@ -33,7 +33,7 @@ Ruolo e zona del responsabile sono custom claims del token: le regole (`firestor
 Serve il piano **Blaze** (Cloud Functions).
 
 1. Console Firebase: attivare Authentication (Email/Password), Firestore, Storage, Cloud Messaging.
-2. La configurazione web è già in `.env`. Manca solo `VITE_FB_VAPID_KEY`: Impostazioni progetto > Cloud Messaging > Certificati Web push > Genera coppia di chiavi.
+2. La configurazione web e la chiave VAPID sono già in `.env`.
 3. Creare i 4 siti in Hosting (i target sono già collegati in `.firebaserc`):
 
 ```bash
