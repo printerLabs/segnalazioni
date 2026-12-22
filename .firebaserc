@@ -6,8 +6,7 @@
     "assopol-b5c5c": {
       "hosting": {
         "utenti": [
-          "assopol-b5c5c-utenti",
-          "assopol-b5c5c"
+          "assopol-b5c5c-utenti"
         ],
         "responsabili": [
           "assopol-b5c5c-responsabili"
@@ -17,6 +16,9 @@
         ],
         "admin": [
           "assopol-b5c5c-admin"
+        ],
+        "principale": [
+          "assopol-b5c5c"
         ]
       }
     }
