@@ -12,6 +12,7 @@ const APPS = {
 };
 
 const fbVersion = JSON.parse(readFileSync('node_modules/firebase/package.json', 'utf8')).version;
+const pkgVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
 
 function appFiles(app, meta, fbConfig) {
   const manifest = JSON.stringify({
@@ -79,7 +80,7 @@ export default defineConfig(({ mode }) => {
         '@shared': path.resolve('src/shared'),
       },
     },
-    define: { __APP__: JSON.stringify({ key: app, name: meta.name, short: meta.short }) },
+    define: { __APP__: JSON.stringify({ key: app, name: meta.name, short: meta.short, version: pkgVersion, built: new Date().toISOString().slice(0, 10) }) },
     build: { outDir: `dist/${app}`, emptyOutDir: true, chunkSizeWarningLimit: 1500 },
     server: { port: meta.port },
   };
