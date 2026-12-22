@@ -36,8 +36,9 @@ Serve il piano **Blaze** (Cloud Functions).
 2. La configurazione web e la chiave VAPID sono già in `.env`.
 3. Deploy automatico con GitHub Actions (`.github/workflows/deploy.yml`): a ogni push su `main` vengono pubblicati regole, functions e i 4 siti (creati al primo giro se mancano). Serve il secret `FIREBASE_SERVICE_ACCOUNT` nel repository: il JSON di una chiave dell'account di servizio con permessi di deploy sul progetto.
 4. Primo super admin: Actions > "Crea super admin" > Run workflow, con la propria email. Poi nell'app admin usare "Password dimenticata?" per scegliere la password.
-5. In alternativa, dal proprio computer: `firebase login`, `npm run deploy`, e `node scripts/crea-admin.js email password` dentro `functions` con `GOOGLE_APPLICATION_CREDENTIALS` impostata.
-6. Entrare nell'app admin, creare le liste e l'utenza della stazione operativa.
+5. Liste: Actions > "Importa liste Italia" > Run workflow carica regioni, province e comuni (ISTAT, 01/01/2020). Le zone si inseriscono dall'app admin.
+6. In alternativa, dal proprio computer: `firebase login`, `npm run deploy`, e `node scripts/crea-admin.js email password` dentro `functions` con `GOOGLE_APPLICATION_CREDENTIALS` impostata.
+7. Entrare nell'app admin, creare le zone e l'utenza della stazione operativa.
 
 ## Sviluppo
 

@@ -12,7 +12,9 @@
       "ignore": [
         "node_modules",
         ".git",
-        "*.log"
+        "*.log",
+        "data",
+        "scripts"
       ]
     }
   ],
