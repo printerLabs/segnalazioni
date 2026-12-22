@@ -78,28 +78,32 @@ function LoginTelefono() {
   const [codice, setCodice] = useState('');
   const [conferma, setConferma] = useState(null);
   const [busy, setBusy] = useState(false);
+  const recaptchaRef = useRef(null);
   const verifier = useRef(null);
 
   // reCAPTCHA invisibile: Firebase lo richiede per le chiamate phone auth dal web.
-  const getVerifier = () => {
-    if (!verifier.current) verifier.current = new RecaptchaVerifier(auth, 'recaptcha', { size: 'invisible' });
+  // Si svuota il contenitore e si ricrea a ogni tentativo, per evitare
+  // "reCAPTCHA has already been rendered in this element" ai tentativi successivi.
+  const nuovoVerifier = () => {
+    try { verifier.current?.clear(); } catch { /* vuoto */ }
+    if (recaptchaRef.current) recaptchaRef.current.innerHTML = '';
+    verifier.current = new RecaptchaVerifier(auth, recaptchaRef.current, { size: 'invisible' });
     return verifier.current;
   };
-  const resetVerifier = () => {
+
+  useEffect(() => () => {
     try { verifier.current?.clear(); } catch { /* vuoto */ }
-    verifier.current = null;
-  };
+  }, []);
 
   const invia = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await signInWithPhoneNumber(auth, normalizzaNumero(numero), getVerifier());
+      const res = await signInWithPhoneNumber(auth, normalizzaNumero(numero), nuovoVerifier());
       setConferma(res);
       setFase('codice');
       toast('Codice inviato via SMS.');
     } catch (err) {
-      resetVerifier();
       authErr(err);
     }
     setBusy(false);
@@ -141,7 +145,6 @@ function LoginTelefono() {
     setFase('numero');
     setCodice('');
     setConferma(null);
-    resetVerifier();
   };
 
   return (
@@ -166,7 +169,7 @@ function LoginTelefono() {
           <button type="button" className="link" onClick={indietro}>Cambia numero</button>
         </form>
       )}
-      <div id="recaptcha" />
+      <div ref={recaptchaRef} />
     </>
   );
 }
