@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   RecaptchaVerifier,
   sendPasswordResetEmail,
@@ -105,16 +105,37 @@ function LoginTelefono() {
     setBusy(false);
   };
 
-  const verifica = async (e) => {
-    e.preventDefault();
+  const confermaCodice = async (code) => {
     setBusy(true);
     try {
-      await conferma.confirm(codice.trim()); // onAuthStateChanged fa il resto
+      await conferma.confirm(code.trim()); // onAuthStateChanged fa il resto
     } catch (err) {
       authErr(err);
     }
     setBusy(false);
   };
+  const verifica = (e) => {
+    e.preventDefault();
+    confermaCodice(codice);
+  };
+
+  // Lettura automatica del codice dall'SMS su Android Chrome (WebOTP). Best-effort:
+  // dove non è supportato o il formato SMS non combacia, resta l'inserimento manuale.
+  useEffect(() => {
+    if (fase !== 'codice' || !conferma || !('OTPCredential' in window)) return undefined;
+    const ac = new AbortController();
+    navigator.credentials
+      .get({ otp: { transport: ['sms'] }, signal: ac.signal })
+      .then((o) => {
+        if (o?.code) {
+          setCodice(o.code);
+          confermaCodice(o.code);
+        }
+      })
+      .catch(() => {});
+    return () => ac.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fase, conferma]);
 
   const indietro = () => {
     setFase('numero');
