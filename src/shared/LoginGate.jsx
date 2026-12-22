@@ -1,5 +1,11 @@
-import { useState } from 'react';
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { useRef, useState } from 'react';
+import {
+  RecaptchaVerifier,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPhoneNumber,
+  signOut,
+} from 'firebase/auth';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { useAuth } from './auth.jsx';
@@ -9,13 +15,19 @@ import { GEO_VUOTO, RUOLI } from './stati.js';
 
 const MSG = {
   'auth/invalid-credential': 'Email o password errati.',
-  'auth/email-already-in-use': 'Email già registrata.',
-  'auth/weak-password': 'Password troppo corta (minimo 6 caratteri).',
   'auth/user-disabled': 'Utenza disabilitata.',
+  'auth/too-many-requests': 'Troppi tentativi. Riprova tra qualche minuto.',
+  'auth/invalid-phone-number': 'Numero di telefono non valido.',
+  'auth/missing-phone-number': 'Inserisci il numero di telefono.',
+  'auth/invalid-verification-code': 'Codice errato.',
+  'auth/code-expired': 'Codice scaduto. Richiedine uno nuovo.',
+  'auth/quota-exceeded': 'Limite di SMS raggiunto. Riprova più tardi.',
+  'auth/captcha-check-failed': 'Verifica di sicurezza fallita. Ricarica la pagina.',
 };
 const authErr = (e) => toast(MSG[e.code] || e.message);
 
-function Login({ allowRegister, onRegister }) {
+// -------------------------------------------------------- staff: email + password
+function LoginEmail() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,13 +59,101 @@ function Login({ allowRegister, onRegister }) {
       <Field label="Password"><input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
       <button className="btn" disabled={busy}>Accedi</button>
       <button type="button" className="link" onClick={reset}>Password dimenticata?</button>
-      {allowRegister && <button type="button" className="link" onClick={onRegister}>Non hai un account? Registrati</button>}
     </form>
   );
 }
 
-function Registrazione({ onBack }) {
-  const [f, setF] = useState({ email: '', password: '', nome: '', cognome: '', eta: '', telefono: '' });
+// -------------------------------------------------------- utenti: telefono + SMS
+// Porta un numero al formato E.164 (+39…). Default Italia se manca il prefisso.
+function normalizzaNumero(n) {
+  let s = n.replace(/[\s.\-()]/g, '');
+  if (s.startsWith('00')) s = `+${s.slice(2)}`;
+  if (!s.startsWith('+')) s = `+39${s}`;
+  return s;
+}
+
+function LoginTelefono() {
+  const [fase, setFase] = useState('numero'); // numero | codice
+  const [numero, setNumero] = useState('');
+  const [codice, setCodice] = useState('');
+  const [conferma, setConferma] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const verifier = useRef(null);
+
+  // reCAPTCHA invisibile: Firebase lo richiede per le chiamate phone auth dal web.
+  const getVerifier = () => {
+    if (!verifier.current) verifier.current = new RecaptchaVerifier(auth, 'recaptcha', { size: 'invisible' });
+    return verifier.current;
+  };
+  const resetVerifier = () => {
+    try { verifier.current?.clear(); } catch { /* vuoto */ }
+    verifier.current = null;
+  };
+
+  const invia = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await signInWithPhoneNumber(auth, normalizzaNumero(numero), getVerifier());
+      setConferma(res);
+      setFase('codice');
+      toast('Codice inviato via SMS.');
+    } catch (err) {
+      resetVerifier();
+      authErr(err);
+    }
+    setBusy(false);
+  };
+
+  const verifica = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await conferma.confirm(codice.trim()); // onAuthStateChanged fa il resto
+    } catch (err) {
+      authErr(err);
+    }
+    setBusy(false);
+  };
+
+  const indietro = () => {
+    setFase('numero');
+    setCodice('');
+    setConferma(null);
+    resetVerifier();
+  };
+
+  return (
+    <>
+      {fase === 'numero' ? (
+        <form className="auth card" onSubmit={invia}>
+          <h2>{__APP__.name}</h2>
+          <Field label="Numero di cellulare">
+            <input type="tel" required autoComplete="tel" placeholder="es. 347 1234567" value={numero} onChange={(e) => setNumero(e.target.value)} />
+          </Field>
+          <p className="muted small">Riceverai un codice via SMS.</p>
+          <button className="btn" disabled={busy}>{busy ? 'Invio…' : 'Invia codice'}</button>
+        </form>
+      ) : (
+        <form className="auth card" onSubmit={verifica}>
+          <h2>Codice di verifica</h2>
+          <p className="muted small">Inviato a {normalizzaNumero(numero)}.</p>
+          <Field label="Codice ricevuto via SMS">
+            <input type="text" inputMode="numeric" autoComplete="one-time-code" required value={codice} onChange={(e) => setCodice(e.target.value)} />
+          </Field>
+          <button className="btn" disabled={busy}>{busy ? 'Verifica…' : 'Accedi'}</button>
+          <button type="button" className="link" onClick={indietro}>Cambia numero</button>
+        </form>
+      )}
+      <div id="recaptcha" />
+    </>
+  );
+}
+
+// Primo accesso via SMS: l'account esiste già, mancano i dati anagrafici e la zona.
+function CompletaProfilo() {
+  const { user } = useAuth();
+  const [f, setF] = useState({ nome: '', cognome: '', eta: '' });
   const [geo, setGeo] = useState(GEO_VUOTO);
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -62,64 +162,54 @@ function Registrazione({ onBack }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const { user } = await createUserWithEmailAndPassword(auth, f.email.trim(), f.password);
       await setDoc(doc(db, 'users', user.uid), {
-        email: user.email,
+        telefono: user.phoneNumber || '',
         nome: f.nome.trim(),
         cognome: f.cognome.trim(),
         eta: Number(f.eta),
-        telefono: f.telefono.trim(),
         ...geo,
         role: 'utente',
         createdAt: serverTimestamp(),
       });
     } catch (err) {
-      authErr(err);
+      errore(err);
     }
     setBusy(false);
   };
 
   return (
     <form className="auth card" onSubmit={submit}>
-      <h2>Registrazione</h2>
+      <h2>Completa il profilo</h2>
+      <p className="muted small">Telefono: {user.phoneNumber}</p>
       <div className="grid2">
         <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
         <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
         <Field label="Età"><input type="number" min="1" max="120" required value={f.eta} onChange={set('eta')} /></Field>
-        <Field label="Telefono"><input type="tel" required value={f.telefono} onChange={set('telefono')} /></Field>
       </div>
       <GeoSelects value={geo} onChange={setGeo} required />
-      <Field label="Email"><input type="email" required autoComplete="username" value={f.email} onChange={set('email')} /></Field>
-      <Field label="Password"><input type="password" required minLength={6} autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
-      <button className="btn" disabled={busy}>Registrati</button>
-      <button type="button" className="link" onClick={onBack}>Hai già un account? Accedi</button>
+      <button className="btn" disabled={busy}>Salva e continua</button>
+      <button type="button" className="link" onClick={() => signOut(auth)}>Esci</button>
     </form>
   );
 }
 
-// Mostra il contenuto solo a chi ha uno dei ruoli ammessi per questa app.
-export function LoginGate({ roles, allowRegister = false, children }) {
-  const { loading, user, role } = useAuth();
-  const [reg, setReg] = useState(false);
+function AccessoNegato({ role }) {
+  return (
+    <div className="auth card">
+      <h2>Accesso negato</h2>
+      <p>Questa utenza ({RUOLI[role] || role}) non può usare questa applicazione.</p>
+      <button className="btn" onClick={() => signOut(auth).catch(errore)}>Esci</button>
+    </div>
+  );
+}
+
+// phone: app utenti (login via SMS). Altrimenti login email per lo staff.
+export function LoginGate({ roles, phone = false, children }) {
+  const { loading, user, role, profile } = useAuth();
 
   if (loading) return <div className="center muted">Caricamento…</div>;
-  if (!user) {
-    return (
-      <div className="center">
-        {reg && allowRegister ? <Registrazione onBack={() => setReg(false)} /> : <Login allowRegister={allowRegister} onRegister={() => setReg(true)} />}
-      </div>
-    );
-  }
-  if (!roles.includes(role)) {
-    return (
-      <div className="center">
-        <div className="auth card">
-          <h2>Accesso negato</h2>
-          <p>Questa utenza ({RUOLI[role] || role}) non può usare questa applicazione.</p>
-          <button className="btn" onClick={() => signOut(auth).catch(errore)}>Esci</button>
-        </div>
-      </div>
-    );
-  }
+  if (!user) return <div className="center">{phone ? <LoginTelefono /> : <LoginEmail />}</div>;
+  if (phone && !profile) return <div className="center"><CompletaProfilo /></div>;
+  if (!roles.includes(role)) return <div className="center"><AccessoNegato role={role} /></div>;
   return children;
 }

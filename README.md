@@ -4,7 +4,7 @@ Quattro web app PWA su un unico progetto Firebase (Auth, Firestore, Storage, Clo
 
 | App | Cartella | Ruolo ammesso | Cosa fa |
 |---|---|---|---|
-| Utenti | `src/apps/utenti` | `utente` | Registrazione, invio comunicazioni con allegati, home con comunicazioni prese in carico e stato delle proprie |
+| Utenti | `src/apps/utenti` | `utente` | Accesso via SMS (numero di cellulare), invio comunicazioni con allegati, home con comunicazioni prese in carico e stato delle proprie |
 | Responsabili | `src/apps/responsabili` | `responsabile` | Vede messaggi e utenti della propria zona; segna visto, trasmette alla stazione o rifiuta con motivazione |
 | Stazione operativa | `src/apps/stazione` | `stazione` | Prende in carico e chiude le comunicazioni trasmesse; crea le utenze dei responsabili |
 | Super admin | `src/apps/admin` | `admin` | CRUD di tutte le utenze e delle liste regione / provincia / comune / zona |
@@ -48,6 +48,13 @@ npm run dev:responsabili  # http://localhost:5174
 npm run dev:stazione      # http://localhost:5175
 npm run dev:admin         # http://localhost:5176
 ```
+
+## Accesso
+
+- **Utenti**: login via SMS. L'utente inserisce il numero di cellulare, riceve un codice, lo digita. Al primo accesso completa nome, cognome, età e zona. Nessuna email, nessuna password.
+- **Staff** (responsabili, stazione, super admin): email e password, utenze create da chi di competenza.
+
+Nella console va attivato **Authentication > Sign-in method > Numero di telefono**. Per contenere i costi e gli abusi: **Impostazioni SMS > Criteri per regione** limitati all'Italia, e un budget di avviso sul conto di fatturazione. Costo SMS: circa 0,05 $ l'uno, primi 10 al giorno gratis.
 
 ## Notifiche push
 

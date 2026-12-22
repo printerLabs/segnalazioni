@@ -57,14 +57,14 @@ function Pagine() {
     <Shell menu={MENU} page={page} onNavigate={setPage}>
       {page === 'home' && <Home onNuova={() => setPage('nuova')} />}
       {page === 'nuova' && <Nuova onDone={() => setPage('home')} />}
-      {page === 'account' && <Account geoModificabile />}
+      {page === 'account' && <Account geoModificabile telefonoFisso />}
     </Shell>
   );
 }
 
 export default function App() {
   return (
-    <LoginGate roles={['utente']} allowRegister>
+    <LoginGate roles={['utente']} phone>
       <Pagine />
     </LoginGate>
   );

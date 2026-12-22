@@ -7,8 +7,10 @@ import { attivaPush } from './push.js';
 import { Field, errore, toast } from './ui.jsx';
 import { geoDi, luogo, RUOLI } from './stati.js';
 
-// Pagina Account. `geoModificabile` solo per gli utenti: la zona dello staff la decide chi crea l'utenza.
-export function Account({ geoModificabile = false }) {
+// Pagina Account.
+// geoModificabile: solo gli utenti cambiano la propria zona (lo staff la riceve da chi lo crea).
+// telefonoFisso: per gli utenti via SMS il telefono è l'identità di accesso, non modificabile.
+export function Account({ geoModificabile = false, telefonoFisso = false }) {
   const { user, role, profile } = useAuth();
   const [f, setF] = useState({ nome: '', cognome: '', eta: '', telefono: '' });
   const [geo, setGeo] = useState(geoDi());
@@ -30,7 +32,7 @@ export function Account({ geoModificabile = false }) {
         nome: f.nome.trim(),
         cognome: f.cognome.trim(),
         eta: f.eta === '' ? null : Number(f.eta),
-        telefono: f.telefono.trim(),
+        ...(telefonoFisso ? {} : { telefono: f.telefono.trim() }),
         ...(geoModificabile ? geo : {}),
       });
       toast('Dati salvati.');
@@ -53,12 +55,12 @@ export function Account({ geoModificabile = false }) {
 
   return (
     <form className="card" onSubmit={salva}>
-      <p className="muted small">ID: {user.uid}<br />{user.email} · {RUOLI[role]}</p>
+      <p className="muted small">{user.phoneNumber || user.email} · {RUOLI[role]}</p>
       <div className="grid2">
         <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
         <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
         <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
-        <Field label="Telefono"><input type="tel" value={f.telefono} onChange={set('telefono')} /></Field>
+        <Field label="Telefono"><input type="tel" value={f.telefono} disabled={telefonoFisso} onChange={set('telefono')} /></Field>
       </div>
       {geoModificabile
         ? <GeoSelects value={geo} onChange={setGeo} required />

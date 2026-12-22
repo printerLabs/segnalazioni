@@ -27,11 +27,11 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isStazione())
                   || isRespDi(resource.data.zona);
-      // Registrazione autonoma: solo come utente.
+      // Registrazione autonoma di un utente (via email o via telefono/SMS): solo come utente.
       allow create: if signedIn() && request.auth.uid == uid
                     && role() == 'utente'
                     && request.resource.data.role == 'utente'
-                    && request.resource.data.email == request.auth.token.email
+                    && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
                     && request.resource.data.keys().hasOnly(campiProfilo().concat(campiGeo()).concat(['email', 'role', 'createdAt']));
       // Ognuno modifica i propri dati; ruolo ed email mai, la zona solo gli utenti.
       allow update: if signedIn() && request.auth.uid == uid
