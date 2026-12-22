@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { dataIt, luogo, STATI_RESP, STATI_STAZ } from './stati.js';
+import { FOOTER_TESTO, HEADER_TESTO } from './branding.js';
 
 // ---- Toast ----
 let push = () => {};
@@ -81,5 +82,19 @@ export function ComCard({ c, badge, children }) {
       <Allegati items={c.allegati} />
       {children}
     </article>
+  );
+}
+
+// ---- Header e footer comuni ----
+export function AppHeader() {
+  return <header className="app-header">{HEADER_TESTO}</header>;
+}
+
+export function AppFooter() {
+  return (
+    <footer className="app-footer">
+      <span>{FOOTER_TESTO}</span>
+      <span className="app-ver">v{__APP__.version} · {new Date().getFullYear()}</span>
+    </footer>
   );
 }

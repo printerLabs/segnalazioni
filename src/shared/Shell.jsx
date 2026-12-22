@@ -2,10 +2,7 @@ import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './firebase.js';
 import { useAuth } from './auth.jsx';
-
-// Testi segnaposto di header e footer: da personalizzare qui, valgono per tutte le app.
-const HEADER_TESTO = 'Intestazione da personalizzare';
-const FOOTER_TESTO = 'Testo del footer da personalizzare';
+import { AppFooter, AppHeader } from './ui.jsx';
 
 // Layout comune: header + barra con menu hamburger + contenuto + footer.
 export function Shell({ menu, page, onNavigate, children }) {
@@ -17,7 +14,7 @@ export function Shell({ menu, page, onNavigate, children }) {
   };
   return (
     <>
-      <header className="app-header">{HEADER_TESTO}</header>
+      <AppHeader />
       <div className="bar">
         <button className="burger" aria-label="Apri menu" aria-expanded={open} onClick={() => setOpen(true)}>☰</button>
         <h1>{menu[page] || __APP__.short}</h1>
@@ -35,10 +32,7 @@ export function Shell({ menu, page, onNavigate, children }) {
         <div className="drawer-foot small muted">{__APP__.name} · v{__APP__.version}</div>
       </nav>
       <main>{children}</main>
-      <footer className="app-footer">
-        <span>{FOOTER_TESTO}</span>
-        <span className="app-ver">v{__APP__.version} · {new Date().getFullYear()}</span>
-      </footer>
+      <AppFooter />
     </>
   );
 }

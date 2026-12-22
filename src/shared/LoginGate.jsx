@@ -10,7 +10,7 @@ import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { auth, db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { GeoSelects } from './Geo.jsx';
-import { Field, errore, toast } from './ui.jsx';
+import { AppFooter, AppHeader, Field, errore, toast } from './ui.jsx';
 import { GEO_VUOTO, RUOLI } from './stati.js';
 
 const MSG = {
@@ -228,9 +228,18 @@ function AccessoNegato({ role }) {
 export function LoginGate({ roles, phone = false, children }) {
   const { loading, user, role, profile } = useAuth();
 
-  if (loading) return <div className="center muted">Caricamento…</div>;
-  if (!user) return <div className="center">{phone ? <LoginTelefono /> : <LoginEmail />}</div>;
-  if (phone && !profile) return <div className="center"><CompletaProfilo /></div>;
-  if (!roles.includes(role)) return <div className="center"><AccessoNegato role={role} /></div>;
-  return children;
+  let schermata = null;
+  if (loading) schermata = <p className="muted">Caricamento…</p>;
+  else if (!user) schermata = phone ? <LoginTelefono /> : <LoginEmail />;
+  else if (phone && !profile) schermata = <CompletaProfilo />;
+  else if (!roles.includes(role)) schermata = <AccessoNegato role={role} />;
+  else return children;
+
+  return (
+    <div className="gate">
+      <AppHeader />
+      <div className="center">{schermata}</div>
+      <AppFooter />
+    </div>
+  );
 }

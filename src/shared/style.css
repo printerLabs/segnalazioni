@@ -83,3 +83,6 @@ tr.off td { color: #8a93a0; }
 .app-ver { white-space: nowrap; }
 .drawer-foot { margin-top: auto; padding: 1rem; border-top: 1px solid #e6e9ee; }
 body { min-height: 100vh; }
+
+.gate { min-height: 100vh; display: flex; flex-direction: column; }
+.gate .center { flex: 1; min-height: 0; }
