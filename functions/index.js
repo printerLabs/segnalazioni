@@ -215,7 +215,7 @@ exports.eliminaUtenza = onCall(async (req) => {
   return { ok: true };
 });
 
-// ---------------------------------------------------------------- richieste di registrazione
+// ---------------------------------------------------------------- utenti: registrazione dal responsabile + accesso per numero
 
 function normalizzaTel(n) {
   let s = String(n || '').replace(/[\s.\-()]/g, '');
@@ -223,89 +223,94 @@ function normalizzaTel(n) {
   if (!s.startsWith('+')) s = `+39${s}`;
   return s;
 }
+const telValido = (t) => /^\+\d{8,15}$/.test(t);
 
-const URL_UTENTI = 'https://assopol-b5c5c.web.app';
-
-// Pubblica: l'utente non è ancora autenticato. Crea una richiesta che il responsabile della zona valuta.
-exports.richiediRegistrazione = onCall(async (req) => {
-  const profilo = profiloPulito(req.data?.profilo);
-  const telefono = normalizzaTel(profilo.telefono);
-  if (!profilo.nome || !profilo.cognome) throw new HttpsError('invalid-argument', 'Nome e cognome obbligatori.');
-  if (!profilo.zona) throw new HttpsError('invalid-argument', 'Seleziona la zona.');
-  if (!/^\+\d{8,15}$/.test(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
-
-  // Niente doppioni: una sola richiesta in attesa per numero, e stop se il numero è già utente.
-  const [pend, esistente] = await Promise.all([
-    db.collection('richieste').where('telefono', '==', telefono).where('stato', '==', 'in_attesa').limit(1).get(),
-    db.collection('users').where('telefono', '==', telefono).limit(1).get(),
-  ]);
-  if (!pend.empty) throw new HttpsError('already-exists', 'Esiste già una richiesta in attesa per questo numero.');
-  if (!esistente.empty) throw new HttpsError('already-exists', 'Questo numero è già registrato. Accedi direttamente.');
-
-  const ref = await db.collection('richieste').add({
-    ...profilo,
-    telefono,
-    stato: 'in_attesa',
-    createdAt: FieldValue.serverTimestamp(),
-  });
-
-  // Avvisa i responsabili della zona.
-  const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === profilo.zona);
-  await push(resp, 'Nuova richiesta di registrazione', `${profilo.nome} ${profilo.cognome}`);
-  return { id: ref.id };
-});
-
-// Il responsabile della zona (o l'admin) approva: crea l'utenza e restituisce il link da inviare via SMS.
-exports.approvaRegistrazione = onCall(async (req) => {
-  const { id } = req.data || {};
-  if (!id) throw new HttpsError('invalid-argument', 'id mancante.');
-  const ref = db.doc(`richieste/${id}`);
-  const r = (await ref.get()).data();
-  if (!r) throw new HttpsError('not-found', 'Richiesta inesistente.');
-  const consentito = req.auth?.token.role === 'admin'
-    || (req.auth?.token.role === 'responsabile' && req.auth.token.zona === r.zona);
-  if (!consentito) throw new HttpsError('permission-denied', 'Non puoi approvare richieste di questa zona.');
-  if (r.stato !== 'in_attesa') throw new HttpsError('failed-precondition', 'Richiesta già gestita.');
-
-  const telefono = normalizzaTel(r.telefono);
-  // Crea l'account (o riusa quello esistente con lo stesso numero).
-  let user;
-  try {
-    user = await admin.auth().getUserByPhoneNumber(telefono);
-  } catch {
-    user = await admin.auth().createUser({ phoneNumber: telefono, displayName: `${r.nome} ${r.cognome}`.trim() });
+// Il responsabile (o l'admin) registra un utente della propria rete: numero, nome, cognome.
+// Regione/provincia/comune/zona vengono prese dal profilo del responsabile che registra.
+exports.registraUtente = onCall(async (req) => {
+  const chiamante = req.auth?.token.role;
+  if (chiamante !== 'responsabile' && chiamante !== 'admin') {
+    throw new HttpsError('permission-denied', 'Operazione non consentita.');
   }
-  const profilo = profiloPulito(r);
+  const telefono = normalizzaTel(req.data?.telefono);
+  const nome = String(req.data?.nome || '').trim();
+  const cognome = String(req.data?.cognome || '').trim();
+  if (!nome || !cognome) throw new HttpsError('invalid-argument', 'Nome e cognome obbligatori.');
+  if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+
+  const chiamanteDoc = (await db.doc(`users/${req.auth.uid}`).get()).data() || {};
+  const geo = {};
+  for (const k of GEO) geo[k] = chiamanteDoc[k] || '';
+  if (chiamante === 'responsabile' && !geo.zona) {
+    throw new HttpsError('failed-precondition', 'Non hai una zona assegnata: contatta la stazione operativa.');
+  }
+
+  let esiste = false;
+  try { await admin.auth().getUserByPhoneNumber(telefono); esiste = true; }
+  catch (e) { if (e.code !== 'auth/user-not-found') throw authErr(e); }
+  if (esiste) throw new HttpsError('already-exists', 'Questo numero è già registrato.');
+
+  const user = await admin.auth().createUser({ phoneNumber: telefono, displayName: `${nome} ${cognome}`.trim() });
   await db.doc(`users/${user.uid}`).set({
-    ...profilo,
-    telefono,
+    nome, cognome, telefono,
+    ...geo,
+    eta: null,
+    avatar: '',
     role: 'utente',
     disabled: false,
+    completato: false,
+    creatoDa: req.auth.uid,
     createdAt: FieldValue.serverTimestamp(),
-    approvatoDa: req.auth.uid,
-  }, { merge: true });
-  await ref.update({ stato: 'approvata', uid: user.uid, approvatoDa: req.auth.uid, approvatoIl: FieldValue.serverTimestamp() });
-
-  return { link: `${URL_UTENTI}/?tel=${encodeURIComponent(telefono)}`, telefono, nome: r.nome };
+  });
+  return { uid: user.uid };
 });
 
-// Il responsabile della zona (o l'admin) rifiuta, con motivazione.
-exports.rifiutaRegistrazione = onCall(async (req) => {
-  const { id, motivo } = req.data || {};
-  if (!id) throw new HttpsError('invalid-argument', 'id mancante.');
-  const ref = db.doc(`richieste/${id}`);
-  const r = (await ref.get()).data();
-  if (!r) throw new HttpsError('not-found', 'Richiesta inesistente.');
-  const consentito = req.auth?.token.role === 'admin'
-    || (req.auth?.token.role === 'responsabile' && req.auth.token.zona === r.zona);
-  if (!consentito) throw new HttpsError('permission-denied', 'Non puoi rifiutare richieste di questa zona.');
-  if (r.stato !== 'in_attesa') throw new HttpsError('failed-precondition', 'Richiesta già gestita.');
+// Pubblica: accesso con il solo numero. Se registrato, restituisce un token di accesso.
+// NB: nessuna verifica del possesso del numero (niente SMS/password): chi conosce il numero entra.
+exports.accediConNumero = onCall(async (req) => {
+  const telefono = normalizzaTel(req.data?.telefono);
+  if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+  let user;
+  try { user = await admin.auth().getUserByPhoneNumber(telefono); }
+  catch { throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.'); }
+  if (user.disabled) throw new HttpsError('permission-denied', 'Utenza disabilitata.');
+  const prof = (await db.doc(`users/${user.uid}`).get()).data();
+  if (!prof || prof.role !== 'utente') throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.');
+  const token = await admin.auth().createCustomToken(user.uid);
+  return { token };
+});
 
-  await ref.update({
-    stato: 'rifiutata',
-    motivoRifiuto: String(motivo || '').trim(),
-    rifiutatoDa: req.auth.uid,
-    rifiutatoIl: FieldValue.serverTimestamp(),
-  });
+// Il responsabile della propria zona (o l'admin) modifica numero/nome di un utente e/o lo disconnette.
+// Un cambio di numero o una disconnessione revoca le sessioni attive dell'utente.
+exports.aggiornaUtenteResp = onCall(async (req) => {
+  const chiamante = req.auth?.token.role;
+  if (chiamante !== 'responsabile' && chiamante !== 'admin') {
+    throw new HttpsError('permission-denied', 'Operazione non consentita.');
+  }
+  const { uid, nome, cognome, disconnetti } = req.data || {};
+  if (!uid) throw new HttpsError('invalid-argument', 'uid mancante.');
+  const ref = db.doc(`users/${uid}`);
+  const u = (await ref.get()).data();
+  if (!u || u.role !== 'utente') throw new HttpsError('not-found', 'Utente inesistente.');
+  if (chiamante === 'responsabile') {
+    const resp = (await db.doc(`users/${req.auth.uid}`).get()).data() || {};
+    if (resp.zona !== u.zona) throw new HttpsError('permission-denied', 'Utente non nella tua zona.');
+  }
+
+  const upd = {};
+  const authUpd = {};
+  if (nome !== undefined) upd.nome = String(nome).trim();
+  if (cognome !== undefined) upd.cognome = String(cognome).trim();
+  let nuovoTel;
+  if (req.data.telefono !== undefined) {
+    nuovoTel = normalizzaTel(req.data.telefono);
+    if (!telValido(nuovoTel)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+    upd.telefono = nuovoTel;
+    authUpd.phoneNumber = nuovoTel;
+  }
+  try { if (Object.keys(authUpd).length) await admin.auth().updateUser(uid, authUpd); }
+  catch (e) { throw authErr(e); }
+  if (Object.keys(upd).length) await ref.set(upd, { merge: true });
+  if (disconnetti || nuovoTel) await admin.auth().revokeRefreshTokens(uid);
   return { ok: true };
 });
