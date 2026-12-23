@@ -49,7 +49,18 @@ npm run dev:stazione      # http://localhost:5175
 npm run dev:admin         # http://localhost:5176
 ```
 
-## Accesso
+## Registrazione e accesso utenti
+
+Registrazione con approvazione del responsabile:
+
+1. L'utente apre l'app, scheda **Registrati**, e compila nome, cognome, età, zona (regione/provincia/comune/zona) e telefono. Preme **Richiedi registrazione** (nessun login, Cloud Function `richiediRegistrazione`).
+2. Il responsabile di quella zona vede la richiesta in **Richieste** e la **Accetta** o **Rifiuta**.
+3. All'accettazione (`approvaRegistrazione`) viene creata l'utenza e si apre l'app Messaggi del responsabile con numero e link già pronti: il responsabile preme invia dal proprio telefono (SMS a suo carico, nessun provider esterno).
+4. L'utente tocca il link, arriva alla scheda **Accedi** con il numero già inserito, riceve il codice SMS di Firebase ed entra.
+
+I profili utente nascono solo dall'approvazione: le regole vietano la creazione dal client. Un numero non approvato può autenticarsi ma resta senza profilo e non può fare nulla.
+
+## Accesso (staff)
 
 - **Utenti**: login via SMS. L'utente inserisce il numero di cellulare, riceve un codice, lo digita. Al primo accesso completa nome, cognome, età e zona. Nessuna email, nessuna password.
 - **Staff** (responsabili, stazione, super admin): email e password, utenze create da chi di competenza.
