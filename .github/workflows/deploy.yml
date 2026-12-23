@@ -38,6 +38,14 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
+      - name: Permesso per i token di accesso (createCustomToken)
+        run: |
+          SA="86955174728-compute@developer.gserviceaccount.com"
+          gcloud iam service-accounts add-iam-policy-binding "$SA" \
+            --member="serviceAccount:$SA" \
+            --role="roles/iam.serviceAccountTokenCreator" \
+            --project "$PROJECT" --quiet || true
+
       - name: Crea i siti Hosting mancanti
         run: |
           for app in utenti responsabili stazione admin; do

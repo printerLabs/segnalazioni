@@ -259,6 +259,7 @@ exports.registraUtente = onCall(async (req) => {
     role: 'utente',
     disabled: false,
     completato: false,
+    deviceId: '', // legato al primo dispositivo che accede
     creatoDa: req.auth.uid,
     createdAt: FieldValue.serverTimestamp(),
   });
@@ -266,16 +267,24 @@ exports.registraUtente = onCall(async (req) => {
 });
 
 // Pubblica: accesso con il solo numero. Se registrato, restituisce un token di accesso.
-// NB: nessuna verifica del possesso del numero (niente SMS/password): chi conosce il numero entra.
+// Blocco dispositivo: il primo telefono che accede rivendica l'account; gli altri sono rifiutati.
+// NB: nessuna verifica SMS/password: la difesa è il legame con il primo dispositivo.
 exports.accediConNumero = onCall(async (req) => {
   const telefono = normalizzaTel(req.data?.telefono);
+  const deviceId = String(req.data?.deviceId || '').slice(0, 128);
   if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+  if (!deviceId) throw new HttpsError('invalid-argument', 'Dispositivo non identificato.');
   let user;
   try { user = await admin.auth().getUserByPhoneNumber(telefono); }
   catch { throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.'); }
   if (user.disabled) throw new HttpsError('permission-denied', 'Utenza disabilitata.');
-  const prof = (await db.doc(`users/${user.uid}`).get()).data();
+  const ref = db.doc(`users/${user.uid}`);
+  const prof = (await ref.get()).data();
   if (!prof || prof.role !== 'utente') throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.');
+  if (prof.deviceId && prof.deviceId !== deviceId) {
+    throw new HttpsError('permission-denied', 'Numero già in uso su un altro dispositivo. Contatta il responsabile.');
+  }
+  if (!prof.deviceId) await ref.update({ deviceId }); // primo accesso: lega il dispositivo
   const token = await admin.auth().createCustomToken(user.uid);
   return { token };
 });
@@ -287,7 +296,7 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   if (chiamante !== 'responsabile' && chiamante !== 'admin') {
     throw new HttpsError('permission-denied', 'Operazione non consentita.');
   }
-  const { uid, nome, cognome, disconnetti } = req.data || {};
+  const { uid, nome, cognome, disconnetti, sblocca } = req.data || {};
   if (!uid) throw new HttpsError('invalid-argument', 'uid mancante.');
   const ref = db.doc(`users/${uid}`);
   const u = (await ref.get()).data();
@@ -308,9 +317,11 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
     upd.telefono = nuovoTel;
     authUpd.phoneNumber = nuovoTel;
   }
+  // Sblocco dispositivo (cambio telefono) o cambio numero: libera il legame e disconnette l'utente.
+  if (sblocca || nuovoTel) upd.deviceId = '';
   try { if (Object.keys(authUpd).length) await admin.auth().updateUser(uid, authUpd); }
   catch (e) { throw authErr(e); }
   if (Object.keys(upd).length) await ref.set(upd, { merge: true });
-  if (disconnetti || nuovoTel) await admin.auth().revokeRefreshTokens(uid);
+  if (disconnetti || sblocca || nuovoTel) await admin.auth().revokeRefreshTokens(uid);
   return { ok: true };
 });

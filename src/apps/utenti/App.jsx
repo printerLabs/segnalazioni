@@ -5,11 +5,11 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { GateUtenti } from './Gate.jsx';
 import { Shell } from '@shared/Shell.jsx';
-import { Account } from '@shared/Account.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Badge, ComCard, Stato } from '@shared/ui.jsx';
 import { perData } from '@shared/stati.js';
 import { Nuova } from './Nuova.jsx';
+import { ProfiloUtente } from './Profilo.jsx';
 
 const MENU = { home: 'Home', nuova: 'Nuova comunicazione', account: 'Account' };
 
@@ -54,10 +54,10 @@ function Pagine() {
     attivaPush(user.uid).catch(() => {});
   }, [user.uid]);
   return (
-    <Shell menu={MENU} page={page} onNavigate={setPage}>
+    <Shell menu={MENU} page={page} onNavigate={setPage} logout={false}>
       {page === 'home' && <Home onNuova={() => setPage('nuova')} />}
       {page === 'nuova' && <Nuova onDone={() => setPage('home')} />}
-      {page === 'account' && <Account geoModificabile telefonoFisso />}
+      {page === 'account' && <ProfiloUtente />}
     </Shell>
   );
 }

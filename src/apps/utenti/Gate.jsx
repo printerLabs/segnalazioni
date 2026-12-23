@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { signOut } from 'firebase/auth';
-import { auth } from '@shared/firebase.js';
+import { signInWithCustomToken, signOut } from 'firebase/auth';
+import { auth, callFn } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
-import { LoginTelefono } from '@shared/LoginGate.jsx';
-import { AppFooter, AppHeader, Tabs } from '@shared/ui.jsx';
-import { RichiestaForm } from './RichiestaForm.jsx';
-
-const TABS = { richiesta: 'Registrati', accedi: 'Accedi' };
+import { deviceId } from '@shared/device.js';
+import { AppFooter, AppHeader, Field, errore } from '@shared/ui.jsx';
+import { ProfiloUtente } from './Profilo.jsx';
 
 function Guscio({ children }) {
   return (
@@ -18,34 +16,50 @@ function Guscio({ children }) {
   );
 }
 
-function InAttesa() {
+function AccediNumero() {
+  const [numero, setNumero] = useState(new URLSearchParams(window.location.search).get('tel') || '');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const { token } = await callFn('accediConNumero', { telefono: numero.trim(), deviceId: deviceId() });
+      await signInWithCustomToken(auth, token);
+    } catch (err) {
+      errore(err);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <form className="auth card" onSubmit={submit}>
+      <h2>{__APP__.name}</h2>
+      <Field label="Numero di cellulare">
+        <input type="tel" required autoComplete="tel" placeholder="es. 347 1234567" value={numero} onChange={(e) => setNumero(e.target.value)} />
+      </Field>
+      <button className="btn" disabled={busy}>{busy ? 'Accesso…' : 'Accedi'}</button>
+      <p className="muted small">Se il tuo numero non è registrato, chiedi al responsabile.</p>
+    </form>
+  );
+}
+
+function NonAbilitato() {
   return (
     <div className="auth card">
-      <h2>In attesa di approvazione</h2>
-      <p>Il tuo numero non è ancora abilitato. La richiesta è al vaglio del responsabile della zona.</p>
-      <p className="muted small">Quando sarà approvata potrai accedere da qui.</p>
-      <button className="btn" onClick={() => signOut(auth)}>Esci</button>
+      <h2>Accesso non abilitato</h2>
+      <p>Il tuo numero non risulta registrato. Contatta il responsabile della tua zona.</p>
+      <button className="btn" onClick={() => signOut(auth)}>Indietro</button>
     </div>
   );
 }
 
-// Accesso riservato agli utenti approvati. Chi non ha profilo (non approvato) non entra.
+// Accesso con il solo numero. Niente SMS: il primo dispositivo che entra resta legato all'account.
 export function GateUtenti({ children }) {
   const { loading, user, profile } = useAuth();
-  const tel = new URLSearchParams(window.location.search).get('tel') || '';
-  const [tab, setTab] = useState(tel ? 'accedi' : 'richiesta');
-
   if (loading) return <Guscio><p className="muted">Caricamento…</p></Guscio>;
-  if (!user) {
-    return (
-      <Guscio>
-        <div className="auth">
-          <Tabs tabs={TABS} value={tab} onChange={setTab} />
-          {tab === 'richiesta' ? <RichiestaForm /> : <LoginTelefono numeroIniziale={tel} />}
-        </div>
-      </Guscio>
-    );
-  }
-  if (!profile) return <Guscio><InAttesa /></Guscio>;
+  if (!user) return <Guscio><AccediNumero /></Guscio>;
+  if (!profile) return <Guscio><NonAbilitato /></Guscio>;
+  if (!profile.completato) return <Guscio><div className="auth"><ProfiloUtente completamento /></div></Guscio>;
   return children;
 }

@@ -51,14 +51,16 @@ npm run dev:admin         # http://localhost:5176
 
 ## Registrazione e accesso utenti
 
-Registrazione con approvazione del responsabile:
+Registrazione fatta dal responsabile; accesso con il solo numero.
 
-1. L'utente apre l'app, scheda **Registrati**, e compila nome, cognome, età, zona (regione/provincia/comune/zona) e telefono. Preme **Richiedi registrazione** (nessun login, Cloud Function `richiediRegistrazione`).
-2. Il responsabile di quella zona vede la richiesta in **Richieste** e la **Accetta** o **Rifiuta**.
-3. All'accettazione (`approvaRegistrazione`) viene creata l'utenza e si apre l'app Messaggi del responsabile con numero e link già pronti: il responsabile preme invia dal proprio telefono (SMS a suo carico, nessun provider esterno).
-4. L'utente tocca il link, arriva alla scheda **Accedi** con il numero già inserito, riceve il codice SMS di Firebase ed entra.
+1. Il **responsabile** apre **Utenti** > *Registra un utente* e inserisce nome, cognome e numero. Regione/provincia/comune/zona vengono presi dalla sua utenza (Cloud Function `registraUtente`).
+2. L'**utente** apre l'app, digita il suo numero e preme **Accedi** (`accediConNumero`): nessun SMS, nessuna password.
+3. Al primo accesso l'account viene legato a quel dispositivo (`deviceId`). Un altro telefono che digita lo stesso numero è rifiutato.
+4. Dopo l'accesso l'utente completa, se vuole, età e foto avatar. Nome, cognome, telefono e zona sono già impostati dal responsabile.
 
-I profili utente nascono solo dall'approvazione: le regole vietano la creazione dal client. Un numero non approvato può autenticarsi ma resta senza profilo e non può fare nulla.
+**Niente pulsante Esci per l'utente.** Il responsabile, da **Utenti**, può *Disconnettere* un utente, *Sbloccare il dispositivo* (cambio telefono) o *Cambiare numero*; ognuna di queste azioni chiude le sessioni attive dell'utente.
+
+> Sicurezza: l'accesso col solo numero non verifica il possesso del numero. La difesa è il legame con il primo dispositivo più la registrazione controllata dal responsabile.
 
 ## Accesso (staff)
 
