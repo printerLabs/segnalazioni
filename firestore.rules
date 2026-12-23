@@ -14,6 +14,10 @@ service cloud.firestore {
     function campiProfilo() {
       return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens'];
     }
+    // L'utente completa solo questi campi; nome, cognome, telefono e zona li imposta il responsabile.
+    function campiUtente() {
+      return ['eta', 'avatar', 'completato', 'fcmTokens'];
+    }
     function campiGeo() {
       return ['regione', 'regioneNome', 'provincia', 'provinciaNome', 'comune', 'comuneNome', 'zona', 'zonaNome'];
     }
@@ -32,14 +36,8 @@ service cloud.firestore {
       allow create: if false;
       // Ognuno modifica i propri dati; ruolo ed email mai, la zona solo gli utenti.
       allow update: if signedIn() && request.auth.uid == uid
-                    && changed().hasOnly(role() == 'utente' ? campiProfilo().concat(campiGeo()) : campiProfilo());
+                    && changed().hasOnly(role() == 'utente' ? campiUtente() : campiProfilo());
       // Modifica/eliminazione delle altre utenze: solo via Cloud Functions (Admin SDK).
-    }
-
-    // Richieste di registrazione: scritte solo dalle Cloud Functions; le legge il responsabile della zona.
-    match /richieste/{id} {
-      allow read: if isAdmin() || isStazione() || isRespDi(resource.data.zona);
-      allow write: if false;
     }
 
     match /comunicazioni/{id} {

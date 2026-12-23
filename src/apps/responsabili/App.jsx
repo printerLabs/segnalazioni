@@ -6,14 +6,13 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { Account } from '@shared/Account.jsx';
-import { Richieste } from './Richieste.jsx';
+import { GestioneUtenti } from './Utenti.jsx';
 import { Autore } from '@shared/Autore.jsx';
-import { UtenzeTable } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Badge, ComCard, Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { luogo, perData } from '@shared/stati.js';
 
-const MENU = { messaggi: 'Messaggi', richieste: 'Richieste', utenti: 'Utenti della zona', account: 'Account' };
+const MENU = { messaggi: 'Messaggi', utenti: 'Utenti', account: 'Account' };
 const FILTRI = { daFare: 'Da valutare', trasmesso: 'Trasmessi', rifiutato: 'Rifiutati', tutti: 'Tutti' };
 
 function Messaggio({ c }) {
@@ -66,19 +65,6 @@ function Messaggi({ zona }) {
   );
 }
 
-function UtentiZona({ zona }) {
-  const { docs, loading, error } = useQuery(
-    () => query(collection(db, 'users'), where('zona', '==', zona), where('role', '==', 'utente')),
-    [zona]
-  );
-  return (
-    <>
-      <Stato loading={loading} error={error} vuoto={!docs.length}>Nessun utente in questa zona.</Stato>
-      {docs.length > 0 && <UtenzeTable utenze={docs} />}
-    </>
-  );
-}
-
 function Pagine() {
   const { user, profile } = useAuth();
   const [page, setPage] = useState('messaggi');
@@ -92,8 +78,7 @@ function Pagine() {
         ? <p className="muted small">Zona: <strong>{luogo(profile)}</strong></p>
         : <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>)}
       {page === 'messaggi' && zona && <Messaggi zona={zona} />}
-      {page === 'richieste' && zona && <Richieste zona={zona} />}
-      {page === 'utenti' && zona && <UtentiZona zona={zona} />}
+      {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'account' && <Account />}
     </Shell>
   );

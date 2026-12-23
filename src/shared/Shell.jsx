@@ -5,7 +5,7 @@ import { useAuth } from './auth.jsx';
 import { AppFooter, AppHeader } from './ui.jsx';
 
 // Layout comune: header + barra con menu hamburger + contenuto + footer.
-export function Shell({ menu, page, onNavigate, children }) {
+export function Shell({ menu, page, onNavigate, children, logout = true }) {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
   const go = (k) => {
@@ -28,7 +28,7 @@ export function Shell({ menu, page, onNavigate, children }) {
         {Object.entries(menu).map(([k, label]) => (
           <button key={k} className={k === page ? 'on' : ''} onClick={() => go(k)}>{label}</button>
         ))}
-        <button onClick={() => signOut(auth)}>Esci</button>
+        {logout && <button onClick={() => signOut(auth)}>Esci</button>}
         <div className="drawer-foot small muted">{__APP__.name} · v{__APP__.version}</div>
       </nav>
       <main>{children}</main>
