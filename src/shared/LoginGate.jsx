@@ -72,9 +72,9 @@ function normalizzaNumero(n) {
   return s;
 }
 
-function LoginTelefono() {
+export function LoginTelefono({ numeroIniziale = '' }) {
   const [fase, setFase] = useState('numero'); // numero | codice
-  const [numero, setNumero] = useState('');
+  const [numero, setNumero] = useState(numeroIniziale);
   const [codice, setCodice] = useState('');
   const [conferma, setConferma] = useState(null);
   const [busy, setBusy] = useState(false);

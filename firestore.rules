@@ -27,16 +27,19 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isStazione())
                   || isRespDi(resource.data.zona);
-      // Registrazione autonoma di un utente (via email o via telefono/SMS): solo come utente.
-      allow create: if signedIn() && request.auth.uid == uid
-                    && role() == 'utente'
-                    && request.resource.data.role == 'utente'
-                    && (!('email' in request.resource.data) || request.resource.data.email == request.auth.token.email)
-                    && request.resource.data.keys().hasOnly(campiProfilo().concat(campiGeo()).concat(['email', 'role', 'createdAt']));
+      // I profili utente nascono solo dall'approvazione del responsabile (Cloud Function, Admin SDK).
+      // Nessuna creazione dal client.
+      allow create: if false;
       // Ognuno modifica i propri dati; ruolo ed email mai, la zona solo gli utenti.
       allow update: if signedIn() && request.auth.uid == uid
                     && changed().hasOnly(role() == 'utente' ? campiProfilo().concat(campiGeo()) : campiProfilo());
-      // Creazione/modifica/eliminazione delle altre utenze: solo via Cloud Functions (Admin SDK).
+      // Modifica/eliminazione delle altre utenze: solo via Cloud Functions (Admin SDK).
+    }
+
+    // Richieste di registrazione: scritte solo dalle Cloud Functions; le legge il responsabile della zona.
+    match /richieste/{id} {
+      allow read: if isAdmin() || isStazione() || isRespDi(resource.data.zona);
+      allow write: if false;
     }
 
     match /comunicazioni/{id} {
@@ -44,6 +47,7 @@ service cloud.firestore {
                   || isRespDi(resource.data.zona);
 
       allow create: if signedIn() && role() == 'utente'
+                    && exists(/databases/$(database)/documents/users/$(request.auth.uid))
                     && request.resource.data.uid == request.auth.uid
                     && request.resource.data.statoResponsabile == 'inviato'
                     && request.resource.data.statoStazione == null

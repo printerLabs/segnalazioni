@@ -214,3 +214,98 @@ exports.eliminaUtenza = onCall(async (req) => {
   await db.doc(`users/${uid}`).delete();
   return { ok: true };
 });
+
+// ---------------------------------------------------------------- richieste di registrazione
+
+function normalizzaTel(n) {
+  let s = String(n || '').replace(/[\s.\-()]/g, '');
+  if (s.startsWith('00')) s = `+${s.slice(2)}`;
+  if (!s.startsWith('+')) s = `+39${s}`;
+  return s;
+}
+
+const URL_UTENTI = 'https://assopol-b5c5c.web.app';
+
+// Pubblica: l'utente non è ancora autenticato. Crea una richiesta che il responsabile della zona valuta.
+exports.richiediRegistrazione = onCall(async (req) => {
+  const profilo = profiloPulito(req.data?.profilo);
+  const telefono = normalizzaTel(profilo.telefono);
+  if (!profilo.nome || !profilo.cognome) throw new HttpsError('invalid-argument', 'Nome e cognome obbligatori.');
+  if (!profilo.zona) throw new HttpsError('invalid-argument', 'Seleziona la zona.');
+  if (!/^\+\d{8,15}$/.test(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+
+  // Niente doppioni: una sola richiesta in attesa per numero, e stop se il numero è già utente.
+  const [pend, esistente] = await Promise.all([
+    db.collection('richieste').where('telefono', '==', telefono).where('stato', '==', 'in_attesa').limit(1).get(),
+    db.collection('users').where('telefono', '==', telefono).limit(1).get(),
+  ]);
+  if (!pend.empty) throw new HttpsError('already-exists', 'Esiste già una richiesta in attesa per questo numero.');
+  if (!esistente.empty) throw new HttpsError('already-exists', 'Questo numero è già registrato. Accedi direttamente.');
+
+  const ref = await db.collection('richieste').add({
+    ...profilo,
+    telefono,
+    stato: 'in_attesa',
+    createdAt: FieldValue.serverTimestamp(),
+  });
+
+  // Avvisa i responsabili della zona.
+  const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === profilo.zona);
+  await push(resp, 'Nuova richiesta di registrazione', `${profilo.nome} ${profilo.cognome}`);
+  return { id: ref.id };
+});
+
+// Il responsabile della zona (o l'admin) approva: crea l'utenza e restituisce il link da inviare via SMS.
+exports.approvaRegistrazione = onCall(async (req) => {
+  const { id } = req.data || {};
+  if (!id) throw new HttpsError('invalid-argument', 'id mancante.');
+  const ref = db.doc(`richieste/${id}`);
+  const r = (await ref.get()).data();
+  if (!r) throw new HttpsError('not-found', 'Richiesta inesistente.');
+  const consentito = req.auth?.token.role === 'admin'
+    || (req.auth?.token.role === 'responsabile' && req.auth.token.zona === r.zona);
+  if (!consentito) throw new HttpsError('permission-denied', 'Non puoi approvare richieste di questa zona.');
+  if (r.stato !== 'in_attesa') throw new HttpsError('failed-precondition', 'Richiesta già gestita.');
+
+  const telefono = normalizzaTel(r.telefono);
+  // Crea l'account (o riusa quello esistente con lo stesso numero).
+  let user;
+  try {
+    user = await admin.auth().getUserByPhoneNumber(telefono);
+  } catch {
+    user = await admin.auth().createUser({ phoneNumber: telefono, displayName: `${r.nome} ${r.cognome}`.trim() });
+  }
+  const profilo = profiloPulito(r);
+  await db.doc(`users/${user.uid}`).set({
+    ...profilo,
+    telefono,
+    role: 'utente',
+    disabled: false,
+    createdAt: FieldValue.serverTimestamp(),
+    approvatoDa: req.auth.uid,
+  }, { merge: true });
+  await ref.update({ stato: 'approvata', uid: user.uid, approvatoDa: req.auth.uid, approvatoIl: FieldValue.serverTimestamp() });
+
+  return { link: `${URL_UTENTI}/?tel=${encodeURIComponent(telefono)}`, telefono, nome: r.nome };
+});
+
+// Il responsabile della zona (o l'admin) rifiuta, con motivazione.
+exports.rifiutaRegistrazione = onCall(async (req) => {
+  const { id, motivo } = req.data || {};
+  if (!id) throw new HttpsError('invalid-argument', 'id mancante.');
+  const ref = db.doc(`richieste/${id}`);
+  const r = (await ref.get()).data();
+  if (!r) throw new HttpsError('not-found', 'Richiesta inesistente.');
+  const consentito = req.auth?.token.role === 'admin'
+    || (req.auth?.token.role === 'responsabile' && req.auth.token.zona === r.zona);
+  if (!consentito) throw new HttpsError('permission-denied', 'Non puoi rifiutare richieste di questa zona.');
+  if (r.stato !== 'in_attesa') throw new HttpsError('failed-precondition', 'Richiesta già gestita.');
+
+  await ref.update({
+    stato: 'rifiutata',
+    motivoRifiuto: String(motivo || '').trim(),
+    rifiutatoDa: req.auth.uid,
+    rifiutatoIl: FieldValue.serverTimestamp(),
+  });
+  return { ok: true };
+});

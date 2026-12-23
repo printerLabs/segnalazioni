@@ -3,7 +3,7 @@ import { collection, query, where } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { LoginGate } from '@shared/LoginGate.jsx';
+import { GateUtenti } from './Gate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { Account } from '@shared/Account.jsx';
 import { attivaPush } from '@shared/push.js';
@@ -64,8 +64,8 @@ function Pagine() {
 
 export default function App() {
   return (
-    <LoginGate roles={['utente']} phone>
+    <GateUtenti>
       <Pagine />
-    </LoginGate>
+    </GateUtenti>
   );
 }
