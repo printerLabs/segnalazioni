@@ -27,14 +27,13 @@ export function MiaCard({ c }) {
         <span className="ecard-ico"><FileText size={22} /></span>
         <span className="ecard-tt">
           <span className="t">{c.evento || 'Segnalazione'}</span>
-          <span className="s">{c.testo}</span>
+          <span className="s">{dataBreve(c.createdAt)}{c.testo ? ` · ${c.testo}` : ''}</span>
         </span>
         <span className="ecard-arrow"><ChevronDown size={20} /></span>
       </div>
       <div className="ecard-body">
         <div className="ecard-inner">
-          <div className="muted small" style={{ marginTop: '.6rem' }}>{dataBreve(c.createdAt)}</div>
-          {c.descrizioneStd && <p className="muted small">{c.descrizioneStd}</p>}
+          {c.descrizioneStd && <p className="muted small" style={{ marginTop: '.6rem' }}>{c.descrizioneStd}</p>}
           {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
           {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
           {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}

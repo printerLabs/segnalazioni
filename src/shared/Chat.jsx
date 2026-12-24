@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import { addDoc, collection, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { addDoc, collection, doc, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { useQuery } from './hooks.js';
 import { Stato, errore } from './ui.jsx';
-import { Send } from './icons.jsx';
+import { Send, Check, CheckCheck } from './icons.jsx';
 import { STAZIONE_NOME } from './branding.js';
 import { dataIt } from './stati.js';
 
 const NOMI = { utente: 'Utente', zona: 'Responsabile', sipol: STAZIONE_NOME };
 
 // Chat di una segnalazione. `mio` = ruolo di chi scrive ('utente' | 'zona' | 'sipol').
+// Spunte: ✓ inviato/ricevuto, ✓✓ messaggio visto.
 export function Chat({ comId, mio, puoScrivere, avvisoChiuso }) {
   const { user } = useAuth();
   const { docs, loading } = useQuery(
@@ -20,13 +21,22 @@ export function Chat({ comId, mio, puoScrivere, avvisoChiuso }) {
   const [testo, setTesto] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Conferma di lettura: segno "visti" i messaggi ricevuti dagli altri.
+  useEffect(() => {
+    for (const m of docs) {
+      if (m.da !== mio && !m.letto) {
+        updateDoc(doc(db, 'comunicazioni', comId, 'messaggi', m.id), { letto: true }).catch(() => {});
+      }
+    }
+  }, [docs, mio, comId]);
+
   const invia = async (e) => {
     e.preventDefault();
     if (!testo.trim()) return;
     setBusy(true);
     try {
       await addDoc(collection(db, 'comunicazioni', comId, 'messaggi'), {
-        da: mio, autoreUid: user.uid, testo: testo.trim(), createdAt: serverTimestamp(),
+        da: mio, autoreUid: user.uid, testo: testo.trim(), letto: false, createdAt: serverTimestamp(),
       });
       setTesto('');
     } catch (err) {
@@ -43,7 +53,14 @@ export function Chat({ comId, mio, puoScrivere, avvisoChiuso }) {
           <div key={m.id} className={`msg ${m.da === mio ? 'me' : 'altro'}`}>
             {m.da !== mio && <div className="who">{NOMI[m.da] || m.da}</div>}
             <div>{m.testo}</div>
-            <div className="when">{dataIt(m.createdAt)}</div>
+            <div className="when">
+              {dataIt(m.createdAt)}
+              {m.da === mio && (
+                <span className={`spunte ${m.letto ? 'letto' : ''}`}>
+                  {m.letto ? <CheckCheck size={14} /> : <Check size={14} />}
+                </span>
+              )}
+            </div>
           </div>
         ))}
       </div>

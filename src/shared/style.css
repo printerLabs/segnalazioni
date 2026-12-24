@@ -180,3 +180,8 @@ body { min-height: 100vh; }
 .tile { background: #f2f4f7; border-radius: 12px; padding: .55rem .8rem; }
 .tile .k { color: #6b7686; font-size: .78rem; }
 .tile .v { font-weight: 700; }
+
+/* Spunte di lettura nei messaggi */
+.msg .when { display: flex; align-items: center; gap: .25rem; }
+.spunte { display: inline-flex; align-items: center; color: #8a93a0; }
+.spunte.letto { color: var(--primary); }

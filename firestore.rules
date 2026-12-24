@@ -88,6 +88,10 @@ service cloud.firestore {
                         || (request.resource.data.da == 'zona' && isRespDi(com().zona) && com().consegna == 'visualizzato')
                         || (request.resource.data.da == 'sipol' && isStazione() && com().presaSipol != null)
                       );
+        // Conferma di lettura: il destinatario può segnare un messaggio come visto.
+        allow update: if signedIn()
+                      && changed().hasOnly(['letto']) && request.resource.data.letto == true
+                      && (com().uid == request.auth.uid || isAdmin() || isStazione() || isRespDi(com().zona));
       }
     }
 

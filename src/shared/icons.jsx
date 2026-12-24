@@ -8,7 +8,7 @@ import {
 export {
   ShieldCheck, Menu, House, Search, Plus, Bell, Siren, Landmark,
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
-  Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Eye, Image, Video, Clock, Settings,
+  Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Eye, Image, Video, Clock, Settings, Check, CheckCheck,
 };
 
 // Icona e classe-colore per lo stato di lavorazione.
