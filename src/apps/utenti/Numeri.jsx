@@ -1,12 +1,17 @@
 import { collection } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
+import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Stato } from '@shared/ui.jsx';
 
-// Numeri utili / emergenza, gestiti dal super admin.
+// Numeri utili / emergenza: quelli del proprio comune più quelli globali.
 export function Numeri() {
+  const { profile } = useAuth();
+  const comune = profile?.comune || '';
   const { docs, loading, error } = useQuery(() => collection(db, 'numeriUtili'), []);
-  const lista = [...docs].sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999) || a.nome.localeCompare(b.nome, 'it'));
+  const lista = docs
+    .filter((n) => !n.comune || n.comune === comune)
+    .sort((a, b) => (a.ordine ?? 999) - (b.ordine ?? 999) || a.nome.localeCompare(b.nome, 'it'));
   return (
     <>
       <h2>Numeri utili</h2>
