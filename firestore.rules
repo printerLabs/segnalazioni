@@ -3,41 +3,42 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
-    // Chi si registra da solo non ha claim: e' un utente.
     function role() { return request.auth.token.get('role', 'utente'); }
     function isAdmin() { return signedIn() && role() == 'admin'; }
     function isStazione() { return signedIn() && role() == 'stazione'; }
-    // Il responsabile agisce solo sulla zona scritta nel suo token.
     function isRespDi(zona) { return signedIn() && role() == 'responsabile' && request.auth.token.zona == zona; }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function mioComune() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.comune; }
 
-    function campiProfilo() {
-      return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens'];
-    }
-    // L'utente completa solo questi campi; nome, cognome, telefono e zona li imposta il responsabile.
-    function campiUtente() {
-      return ['eta', 'avatar', 'completato', 'fcmTokens'];
-    }
-    function campiGeo() {
-      return ['regione', 'regioneNome', 'provincia', 'provinciaNome', 'comune', 'comuneNome', 'zona', 'zonaNome'];
-    }
+    function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens']; }
+    // L'utente completa solo questi campi; il resto lo imposta il responsabile.
+    function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens']; }
 
-    // Liste regione/provincia/comune/zona: servono al form di registrazione, quindi lettura libera.
+    // Liste (regione/provincia/comune/zona e motivi): lettura libera, scrittura admin.
     match /liste/{id} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
+    // Numeri utili / emergenza: gestiti dall'admin, letti da chi è autenticato.
+    match /numeriUtili/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin() || isStazione())
-                  || isRespDi(resource.data.zona);
-      // I profili utente nascono solo dall'approvazione del responsabile (Cloud Function, Admin SDK).
-      // Nessuna creazione dal client.
+                  || isRespDi(resource.data.zona)
+                  // I coordinatori (responsabili) del proprio comune sono visibili agli utenti.
+                  || (signedIn() && resource.data.role == 'responsabile' && resource.data.comune == mioComune());
       allow create: if false;
-      // Ognuno modifica i propri dati; ruolo ed email mai, la zona solo gli utenti.
       allow update: if signedIn() && request.auth.uid == uid
                     && changed().hasOnly(role() == 'utente' ? campiUtente() : campiProfilo());
-      // Modifica/eliminazione delle altre utenze: solo via Cloud Functions (Admin SDK).
+
+      // Elementi salvati dall'utente (preferiti).
+      match /salvati/{sid} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     match /comunicazioni/{id} {
@@ -47,34 +48,58 @@ service cloud.firestore {
       allow create: if signedIn() && role() == 'utente'
                     && exists(/databases/$(database)/documents/users/$(request.auth.uid))
                     && request.resource.data.uid == request.auth.uid
-                    && request.resource.data.statoResponsabile == 'inviato'
-                    && request.resource.data.statoStazione == null
-                    && request.resource.data.notaStazione == ''
+                    && request.resource.data.consegna == 'inviato'
+                    && request.resource.data.stato == 'in_attesa'
+                    && request.resource.data.accettataZona == null
+                    && request.resource.data.presaSipol == null
+                    && request.resource.data.trasmessaSipol == false
+                    && request.resource.data.titolo is string
+                    && request.resource.data.titolo.size() > 0
                     && request.resource.data.testo is string
                     && request.resource.data.testo.size() > 0
-                    && request.resource.data.testo.size() <= 5000;
+                    && request.resource.data.testo.size() <= 360;
 
-      // Responsabile: visto / trasmesso / rifiutato, finche' non ha deciso.
+      // Responsabile della zona: consegna, accettazione, rifiuto, trasmissione.
       allow update: if isRespDi(resource.data.zona)
-                    && resource.data.statoResponsabile in ['inviato', 'visto']
-                    && changed().hasOnly(['statoResponsabile', 'motivoRifiuto', 'responsabileUid', 'statoStazione', 'updatedAt'])
-                    && request.resource.data.statoResponsabile in ['visto', 'trasmesso', 'rifiutato']
-                    && request.resource.data.statoStazione == (request.resource.data.statoResponsabile == 'trasmesso' ? 'nuova' : null)
-                    && (request.resource.data.statoResponsabile != 'rifiutato' || request.resource.data.motivoRifiuto.size() > 0);
+                    && changed().hasOnly(['consegna', 'stato', 'accettataZona', 'motivoRifiuto', 'trasmessaSipol', 'responsabileUid', 'updatedAt'])
+                    && request.resource.data.stato in ['in_attesa', 'in_lavorazione', 'rifiutato']
+                    && (request.resource.data.stato != 'rifiutato' || request.resource.data.motivoRifiuto.size() > 0);
 
-      // Stazione operativa: avanzamento nuova -> presa in carico -> chiusa.
+      // Stazione operativa: presa in carico e chiusura (solo se la segnalazione le è stata trasmessa).
       allow update: if isStazione()
-                    && changed().hasOnly(['statoStazione', 'notaStazione', 'stazioneUid', 'updatedAt'])
-                    && ((resource.data.statoStazione == 'nuova' && request.resource.data.statoStazione == 'presa_in_carico')
-                        || (resource.data.statoStazione == 'presa_in_carico' && request.resource.data.statoStazione == 'chiusa'
-                            && request.resource.data.notaStazione.size() > 0));
+                    && resource.data.trasmessaSipol == true
+                    && changed().hasOnly(['presaSipol', 'stazioneUid', 'stato', 'chiusaNota', 'updatedAt'])
+                    && request.resource.data.stato in ['in_lavorazione', 'chiuso']
+                    && (request.resource.data.stato != 'chiuso' || request.resource.data.chiusaNota.size() > 0);
 
       allow update, delete: if isAdmin();
+
+      // Chat della segnalazione.
+      match /messaggi/{mid} {
+        function com() { return get(/databases/$(database)/documents/comunicazioni/$(id)).data; }
+        allow read: if signedIn() && (com().uid == request.auth.uid || isAdmin() || isStazione() || isRespDi(com().zona));
+        allow create: if signedIn()
+                      && request.resource.data.testo is string && request.resource.data.testo.size() > 0
+                      && request.resource.data.createdAt == request.time
+                      && (
+                        (request.resource.data.da == 'utente' && com().uid == request.auth.uid
+                          && com().accettataZona != null && request.resource.data.autoreUid == request.auth.uid)
+                        || (request.resource.data.da == 'zona' && isRespDi(com().zona) && com().accettataZona != null)
+                        || (request.resource.data.da == 'sipol' && isStazione() && com().presaSipol != null)
+                      );
+      }
     }
 
-    // Copie pubbliche senza autore: le scrive solo la Cloud Function.
-    match /pubbliche/{id} {
-      allow read: if signedIn();
+    // Avvisi personali: scritti dalle Cloud Functions; l'utente li legge e li segna letti.
+    match /avvisi/{id} {
+      allow read: if signedIn() && resource.data.destUid == request.auth.uid;
+      allow update: if signedIn() && resource.data.destUid == request.auth.uid && changed().hasOnly(['letto']);
+      allow create, delete: if false;
+    }
+
+    // Comunicazioni al comune (interventi chiusi, senza dati personali): scritte dalle Cloud Functions.
+    match /comunicazioniComune/{id} {
+      allow read: if isAdmin() || isStazione() || (signedIn() && resource.data.comune == mioComune());
       allow write: if false;
     }
   }

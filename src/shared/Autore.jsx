@@ -21,7 +21,9 @@ export function Autore({ uid }) {
   if (!u) return null;
   return (
     <p className="autore small">
-      <strong>{u.nome} {u.cognome}</strong>{u.eta ? `, ${u.eta} anni` : ''} · <a href={`tel:${u.telefono}`}>{u.telefono}</a> · {u.email}
+      <strong>{u.nome} {u.cognome}</strong>{u.eta ? `, ${u.eta} anni` : ''}
+      {u.telefono ? <> · <a href={`tel:${u.telefono}`}>{u.telefono}</a></> : null}
+      {u.email ? ` · ${u.email}` : ''}
     </p>
   );
 }

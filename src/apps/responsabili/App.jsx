@@ -7,36 +7,49 @@ import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { Account } from '@shared/Account.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
-import { Autore } from '@shared/Autore.jsx';
+import { StaffCom } from '@shared/StaffCom.jsx';
+import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { attivaPush } from '@shared/push.js';
-import { Badge, ComCard, Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { luogo, perData } from '@shared/stati.js';
 
 const MENU = { messaggi: 'Messaggi', utenti: 'Utenti', account: 'Account' };
-const FILTRI = { daFare: 'Da valutare', trasmesso: 'Trasmessi', rifiutato: 'Rifiutati', tutti: 'Tutti' };
+const FILTRI = {
+  da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione', trasmesse: 'Trasmesse',
+  rifiutate: 'Rifiutate', chiuse: 'Chiuse', tutte: 'Tutte',
+};
+
+const combacia = (c, filtro) => ({
+  da_valutare: c.stato === 'in_attesa',
+  in_lavorazione: c.stato === 'in_lavorazione' && !c.trasmessaSipol,
+  trasmesse: c.trasmessaSipol && c.stato !== 'chiuso',
+  rifiutate: c.stato === 'rifiutato',
+  chiuse: c.stato === 'chiuso',
+  tutte: true,
+}[filtro]);
 
 function Messaggio({ c }) {
   const { user } = useAuth();
   const [rifiuto, setRifiuto] = useState(false);
   const [motivo, setMotivo] = useState('');
-  const aperto = c.statoResponsabile === 'inviato' || c.statoResponsabile === 'visto';
 
-  const aggiorna = (data) =>
-    updateDoc(doc(db, 'comunicazioni', c.id), { ...data, responsabileUid: user.uid, updatedAt: serverTimestamp() }).catch(errore);
+  const salva = (data) =>
+    updateDoc(doc(db, 'comunicazioni', c.id), { ...data, updatedAt: serverTimestamp() }).catch(errore);
 
-  return (
-    <ComCard c={c} badge={<span className="row"><Badge stato={c.statoResponsabile} /><Badge stato={c.statoStazione} /></span>}>
-      <Autore uid={c.uid} />
-      {c.statoResponsabile === 'rifiutato' && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
-      {aperto && !rifiuto && (
-        <div className="row" style={{ marginTop: '.75rem' }}>
-          {c.statoResponsabile === 'inviato' && <button className="btn ghost" onClick={() => aggiorna({ statoResponsabile: 'visto' })}>Segna come visto</button>}
-          <button className="btn" onClick={() => aggiorna({ statoResponsabile: 'trasmesso', statoStazione: 'nuova' })}>Trasmetti alla stazione</button>
+  const visualizza = () => { if (c.consegna !== 'visualizzato') salva({ consegna: 'visualizzato' }); };
+  const accetta = () => salva({ stato: 'in_lavorazione', accettataZona: serverTimestamp(), responsabileUid: user.uid, consegna: 'visualizzato' });
+  const trasmetti = () => salva({ trasmessaSipol: true });
+  const rifiuta = (e) => { e.preventDefault(); salva({ stato: 'rifiutato', motivoRifiuto: motivo.trim(), responsabileUid: user.uid, consegna: 'visualizzato' }); setRifiuto(false); };
+
+  const azioni = (
+    <>
+      {c.stato === 'in_attesa' && !rifiuto && (
+        <div className="row" style={{ marginTop: '.6rem' }}>
+          <button className="btn" onClick={accetta}>Accetta</button>
           <button className="btn danger" onClick={() => setRifiuto(true)}>Rifiuta</button>
         </div>
       )}
-      {aperto && rifiuto && (
-        <form style={{ marginTop: '.75rem' }} onSubmit={(e) => { e.preventDefault(); aggiorna({ statoResponsabile: 'rifiutato', motivoRifiuto: motivo.trim() }); }}>
+      {c.stato === 'in_attesa' && rifiuto && (
+        <form style={{ marginTop: '.6rem' }} onSubmit={rifiuta}>
           <Field label="Motivo del rifiuto (visibile all'utente)">
             <input required maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </Field>
@@ -46,20 +59,31 @@ function Messaggio({ c }) {
           </div>
         </form>
       )}
-    </ComCard>
+      {c.stato === 'in_lavorazione' && !c.trasmessaSipol && (
+        <div className="row" style={{ marginTop: '.6rem' }}>
+          <button className="btn" onClick={trasmetti}>Trasmetti alla stazione</button>
+        </div>
+      )}
+    </>
   );
+
+  return <StaffCom c={c} mio="zona" puoScrivere={!!c.accettataZona} azioni={azioni} onVisualizza={visualizza} />;
 }
 
 function Messaggi({ zona }) {
-  const [filtro, setFiltro] = useState('daFare');
+  const [filtro, setFiltro] = useState('da_valutare');
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
-  const lista = docs
-    .filter((c) => filtro === 'tutti' || (filtro === 'daFare' ? ['inviato', 'visto'].includes(c.statoResponsabile) : c.statoResponsabile === filtro))
-    .sort(perData);
+
+  // Consegna automatica: segna "recapitato" quando il responsabile riceve la segnalazione.
+  useEffect(() => {
+    for (const c of docs) if (c.consegna === 'inviato') updateDoc(doc(db, 'comunicazioni', c.id), { consegna: 'recapitato', updatedAt: serverTimestamp() }).catch(() => {});
+  }, [docs]);
+
+  const lista = docs.filter((c) => combacia(c, filtro)).sort(perData);
   return (
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
-      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessun messaggio.</Stato>
+      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Messaggio key={c.id} c={c} />)}
     </>
   );
@@ -68,9 +92,7 @@ function Messaggi({ zona }) {
 function Pagine() {
   const { user, profile } = useAuth();
   const [page, setPage] = useState('messaggi');
-  useEffect(() => {
-    attivaPush(user.uid).catch(() => {});
-  }, [user.uid]);
+  useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
   return (
     <Shell menu={MENU} page={page} onNavigate={setPage}>

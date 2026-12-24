@@ -6,54 +6,64 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { Account } from '@shared/Account.jsx';
-import { Autore } from '@shared/Autore.jsx';
+import { StaffCom } from '@shared/StaffCom.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
-import { Badge, ComCard, Field, Stato, Tabs, errore } from '@shared/ui.jsx';
-import { perData, STATI_STAZ } from '@shared/stati.js';
+import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
+import { perData } from '@shared/stati.js';
 
 const MENU = { comunicazioni: 'Comunicazioni', responsabili: 'Responsabili', account: 'Account' };
+const FILTRI = { da_prendere: 'Da prendere', in_carico: 'In carico', chiuse: 'Chiuse', tutte: 'Tutte' };
+
+const combacia = (c, filtro) => ({
+  da_prendere: !c.presaSipol && c.stato !== 'chiuso',
+  in_carico: !!c.presaSipol && c.stato !== 'chiuso',
+  chiuse: c.stato === 'chiuso',
+  tutte: true,
+}[filtro]);
 
 function Comunicazione({ c }) {
   const { user } = useAuth();
-  const [nota, setNota] = useState(c.notaStazione || '');
-  const chiusura = c.statoStazione === 'presa_in_carico';
+  const [chiudi, setChiudi] = useState(false);
+  const [nota, setNota] = useState('');
 
-  const avanza = (e) => {
-    e.preventDefault();
-    updateDoc(doc(db, 'comunicazioni', c.id), {
-      statoStazione: chiusura ? 'chiusa' : 'presa_in_carico',
-      notaStazione: nota.trim(),
-      stazioneUid: user.uid,
-      updatedAt: serverTimestamp(),
-    }).catch(errore);
-  };
+  const salva = (data) => updateDoc(doc(db, 'comunicazioni', c.id), { ...data, updatedAt: serverTimestamp() }).catch(errore);
+  const prendi = () => salva({ presaSipol: serverTimestamp(), stazioneUid: user.uid });
+  const chiusura = (e) => { e.preventDefault(); salva({ stato: 'chiuso', chiusaNota: nota.trim() }); setChiudi(false); };
 
-  return (
-    <ComCard c={c} badge={<Badge stato={c.statoStazione} />}>
-      <Autore uid={c.uid} />
-      {c.statoStazione === 'chiusa'
-        ? c.notaStazione && <p className="nota"><strong>Descrizione:</strong> {c.notaStazione}</p>
-        : (
-          <form style={{ marginTop: '.75rem' }} onSubmit={avanza}>
-            <Field label={chiusura ? 'Breve descrizione della chiusura (visibile a tutti)' : 'Breve descrizione (facoltativa, visibile a tutti)'}>
-              <input required={chiusura} maxLength={300} value={nota} onChange={(e) => setNota(e.target.value)} />
-            </Field>
-            <button className="btn">{chiusura ? 'Chiudi' : 'Prendi in carico'}</button>
-          </form>
-        )}
-    </ComCard>
+  const azioni = (
+    <>
+      {!c.presaSipol && c.stato !== 'chiuso' && (
+        <div className="row" style={{ marginTop: '.6rem' }}><button className="btn" onClick={prendi}>Prendi in carico</button></div>
+      )}
+      {c.presaSipol && c.stato !== 'chiuso' && !chiudi && (
+        <div className="row" style={{ marginTop: '.6rem' }}><button className="btn" onClick={() => setChiudi(true)}>Chiudi intervento</button></div>
+      )}
+      {c.presaSipol && c.stato !== 'chiuso' && chiudi && (
+        <form style={{ marginTop: '.6rem' }} onSubmit={chiusura}>
+          <Field label="Descrizione della chiusura (inviata a tutto il comune)">
+            <input required maxLength={300} value={nota} onChange={(e) => setNota(e.target.value)} />
+          </Field>
+          <div className="row">
+            <button className="btn">Conferma chiusura</button>
+            <button type="button" className="btn ghost" onClick={() => setChiudi(false)}>Annulla</button>
+          </div>
+        </form>
+      )}
+    </>
   );
+
+  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} />;
 }
 
 function Comunicazioni() {
-  const [tab, setTab] = useState('nuova');
-  const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('statoStazione', '==', tab)), [tab]);
-  const lista = [...docs].sort(perData);
+  const [filtro, setFiltro] = useState('da_prendere');
+  const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
+  const lista = docs.filter((c) => combacia(c, filtro)).sort(perData);
   return (
     <>
-      <Tabs tabs={STATI_STAZ} value={tab} onChange={setTab} />
-      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna comunicazione.</Stato>
+      <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
+      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Comunicazione key={c.id} c={c} />)}
     </>
   );
@@ -75,9 +85,7 @@ function Responsabili() {
 function Pagine() {
   const { user } = useAuth();
   const [page, setPage] = useState('comunicazioni');
-  useEffect(() => {
-    attivaPush(user.uid).catch(() => {});
-  }, [user.uid]);
+  useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   return (
     <Shell menu={MENU} page={page} onNavigate={setPage}>
       {page === 'comunicazioni' && <Comunicazioni />}

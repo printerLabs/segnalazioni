@@ -10,8 +10,10 @@ import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
 import { RUOLI } from '@shared/stati.js';
 import { Liste } from './Liste.jsx';
+import { Motivi } from './Motivi.jsx';
+import { NumeriUtili } from './NumeriUtili.jsx';
 
-const MENU = { utenze: 'Utenze', liste: 'Liste', account: 'Account' };
+const MENU = { utenze: 'Utenze', liste: 'Liste', motivi: 'Motivi', numeri: 'Numeri utili', account: 'Account' };
 const TUTTI_RUOLI = Object.keys(RUOLI);
 
 function Utenze() {
@@ -83,6 +85,8 @@ function Pagine() {
     <Shell menu={MENU} page={page} onNavigate={setPage}>
       {page === 'utenze' && <Utenze />}
       {page === 'liste' && <Liste />}
+      {page === 'motivi' && <Motivi />}
+      {page === 'numeri' && <NumeriUtili />}
       {page === 'account' && <Account />}
     </Shell>
   );

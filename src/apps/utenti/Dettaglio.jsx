@@ -1,63 +1,12 @@
 import { useEffect, useState } from 'react';
-import { addDoc, collection, deleteDoc, doc, getDoc, orderBy, query, serverTimestamp, setDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
-import { useQuery } from '@shared/hooks.js';
-import { Allegati, Stato, errore, toast } from '@shared/ui.jsx';
-import { StatoBadge, Consegna, Send, Bookmark, MapPin, ChevronRight } from '@shared/icons.jsx';
+import { Allegati, errore, toast } from '@shared/ui.jsx';
+import { Chat } from '@shared/Chat.jsx';
+import { StatoBadge, Consegna, Bookmark, MapPin } from '@shared/icons.jsx';
 import { STAZIONE_NOME } from '@shared/branding.js';
-import { dataIt, dataBreve } from '@shared/stati.js';
-
-function Chat({ comId, puoScrivere }) {
-  const { user } = useAuth();
-  const { docs, loading } = useQuery(
-    () => query(collection(db, 'comunicazioni', comId, 'messaggi'), orderBy('createdAt')),
-    [comId]
-  );
-  const [testo, setTesto] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const chi = (m) => (m.da === 'utente' ? 'Tu' : m.da === 'sipol' ? STAZIONE_NOME : 'Responsabile');
-
-  const invia = async (e) => {
-    e.preventDefault();
-    if (!testo.trim()) return;
-    setBusy(true);
-    try {
-      await addDoc(collection(db, 'comunicazioni', comId, 'messaggi'), {
-        da: 'utente', autoreUid: user.uid, testo: testo.trim(), createdAt: serverTimestamp(),
-      });
-      setTesto('');
-    } catch (err) {
-      errore(err);
-    }
-    setBusy(false);
-  };
-
-  return (
-    <>
-      <h3>Conversazione</h3>
-      <Stato loading={loading} vuoto={!docs.length}>Nessun messaggio.</Stato>
-      <div className="chat">
-        {docs.map((m) => (
-          <div key={m.id} className={`msg ${m.da === 'utente' ? 'me' : 'altro'}`}>
-            {m.da !== 'utente' && <div className="who">{chi(m)}</div>}
-            <div>{m.testo}</div>
-            <div className="when">{dataIt(m.createdAt)}</div>
-          </div>
-        ))}
-      </div>
-      {puoScrivere ? (
-        <form className="chat-input" onSubmit={invia}>
-          <input placeholder="scrivi…" value={testo} onChange={(e) => setTesto(e.target.value)} />
-          <button className="send" disabled={busy} aria-label="Invia"><Send size={18} /></button>
-        </form>
-      ) : (
-        <p className="muted small">La conversazione si apre quando il responsabile accetta la segnalazione.</p>
-      )}
-    </>
-  );
-}
+import { dataBreve } from '@shared/stati.js';
 
 export function Dettaglio({ comId, onBack }) {
   const { user } = useAuth();
@@ -103,7 +52,9 @@ export function Dettaglio({ comId, onBack }) {
         {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>{STAZIONE_NOME}:</strong> {c.chiusaNota}</p>}
       </article>
 
-      <Chat comId={comId} puoScrivere={!!c.accettataZona} />
+      <h3>Conversazione</h3>
+      <Chat comId={comId} mio="utente" puoScrivere={!!c.accettataZona}
+        avvisoChiuso="La conversazione si apre quando il responsabile accetta la segnalazione." />
     </>
   );
 }
