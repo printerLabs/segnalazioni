@@ -39,7 +39,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
         <button className="link" onClick={apriChat}>{chat ? 'Nascondi conversazione' : 'Conversazione'}</button>
         {chat && (
           <Chat comId={c.id} mio={mio} puoScrivere={puoScrivere}
-            avvisoChiuso={mio === 'zona' ? "Accetta la segnalazione per scrivere all'utente." : "Prendi in carico per scrivere all'utente."} />
+            avvisoChiuso={mio === 'zona' ? "Apri la segnalazione (presa visione) per scrivere all'utente." : "Prendi in carico per scrivere all'utente."} />
         )}
       </div>
     </article>

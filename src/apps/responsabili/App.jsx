@@ -89,7 +89,7 @@ function Messaggio({ c, priorita }) {
     </>
   );
 
-  return <StaffCom c={c} mio="zona" puoScrivere={!!c.accettataZona} azioni={azioni} onVisualizza={visualizza} />;
+  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} />;
 }
 
 function Messaggi({ zona }) {

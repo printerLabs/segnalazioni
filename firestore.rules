@@ -84,8 +84,8 @@ service cloud.firestore {
                       && request.resource.data.createdAt == request.time
                       && (
                         (request.resource.data.da == 'utente' && com().uid == request.auth.uid
-                          && com().accettataZona != null && request.resource.data.autoreUid == request.auth.uid)
-                        || (request.resource.data.da == 'zona' && isRespDi(com().zona) && com().accettataZona != null)
+                          && com().consegna == 'visualizzato' && request.resource.data.autoreUid == request.auth.uid)
+                        || (request.resource.data.da == 'zona' && isRespDi(com().zona) && com().consegna == 'visualizzato')
                         || (request.resource.data.da == 'sipol' && isStazione() && com().presaSipol != null)
                       );
       }

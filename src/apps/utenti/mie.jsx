@@ -4,8 +4,9 @@ import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Allegati } from '@shared/ui.jsx';
+import { Chat } from '@shared/Chat.jsx';
 import { StatoBadge, Consegna, ChevronDown, FileText, MapPin } from '@shared/icons.jsx';
-import { dataBreve, perData, STATO, CONSEGNA } from '@shared/stati.js';
+import { dataBreve, perData, CONSEGNA } from '@shared/stati.js';
 
 // Le segnalazioni dell'utente corrente.
 export function useMie() {
@@ -14,10 +15,11 @@ export function useMie() {
   return { ...q, lista: [...q.docs].sort(perData) };
 }
 
-// Scheda espandibile/comprimibile: compressa mostra evento + breve descrizione;
-// espansa mostra i dettagli. Toccando la freccia si apre/chiude.
-export function MiaCard({ c, onOpen }) {
+// Scheda espandibile/comprimibile. Compressa: evento + breve descrizione.
+// Espansa: dettagli, stato con icone e chat (attiva dopo che il responsabile ha visto).
+export function MiaCard({ c }) {
   const [open, setOpen] = useState(false);
+  const chatAperta = c.consegna === 'visualizzato';
   return (
     <article className={`ecard ${open ? 'open' : ''}`}>
       <div className="ecard-head" role="button" tabIndex={0}
@@ -31,21 +33,26 @@ export function MiaCard({ c, onOpen }) {
       </div>
       <div className="ecard-body">
         <div className="ecard-inner">
-          {c.descrizioneStd && <p className="muted small" style={{ marginTop: '.6rem' }}>{c.descrizioneStd}</p>}
+          <div className="muted small" style={{ marginTop: '.6rem' }}>{dataBreve(c.createdAt)}</div>
+          {c.descrizioneStd && <p className="muted small">{c.descrizioneStd}</p>}
           {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
           {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
           {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
           {c.testo && <p className="testo">{c.testo}</p>}
           <Allegati items={c.allegati} />
-          <div className="tiles">
-            <div className="tile"><div className="k">Stato</div><div className="v" style={{ fontSize: '.95rem' }}>{STATO[c.stato] || '—'}</div></div>
-            <div className="tile"><div className="k">Consegna</div><div className="v" style={{ fontSize: '.95rem' }}>{CONSEGNA[c.consegna] || '—'}</div></div>
+
+          <div className="row" style={{ gap: '.5rem', margin: '.6rem 0' }}>
+            <StatoBadge stato={c.stato} />
+            <span className="stato" style={{ background: '#f2f4f7', color: '#2b3442' }}>
+              <Consegna consegna={c.consegna} /> {CONSEGNA[c.consegna] || '—'}
+            </span>
           </div>
           {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
-          <div className="row" style={{ marginTop: '.75rem', justifyContent: 'space-between' }}>
-            <span className="muted small">{dataBreve(c.createdAt)}</span>
-            <button className="btn small" onClick={() => onOpen(c.id)}>Apri e rispondi</button>
-          </div>
+          {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Esito:</strong> {c.chiusaNota}</p>}
+
+          <h3 style={{ marginTop: '1rem', fontSize: '.95rem' }}>Conversazione</h3>
+          <Chat comId={c.id} mio="utente" puoScrivere={chatAperta}
+            avvisoChiuso="La conversazione si apre quando il responsabile prende visione della segnalazione." />
         </div>
       </div>
     </article>
