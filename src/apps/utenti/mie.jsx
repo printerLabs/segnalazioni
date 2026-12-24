@@ -26,8 +26,9 @@ export function MiaCard({ c }) {
         onClick={() => setOpen((v) => !v)} onKeyDown={(e) => (e.key === 'Enter' ? setOpen((v) => !v) : null)}>
         <span className="ecard-ico"><FileText size={22} /></span>
         <span className="ecard-tt">
+          <span className="d">{dataBreve(c.createdAt)}</span>
           <span className="t">{c.evento || 'Segnalazione'}</span>
-          <span className="s">{dataBreve(c.createdAt)}{c.testo ? ` · ${c.testo}` : ''}</span>
+          <span className="s">{c.testo}</span>
         </span>
         <span className="ecard-arrow"><ChevronDown size={20} /></span>
       </div>

@@ -167,6 +167,7 @@ body { min-height: 100vh; }
 .ecard-head { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; cursor: pointer; }
 .ecard-ico { width: 44px; height: 44px; border-radius: 12px; background: #e8eaf6; color: var(--primary); display: flex; align-items: center; justify-content: center; flex: none; }
 .ecard-tt { flex: 1; min-width: 0; }
+.ecard-tt .d { display: block; color: #8a93a0; font-size: .78rem; }
 .ecard-tt .t { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ecard-tt .s { display: block; color: #6b7686; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ecard-arrow { width: 36px; height: 36px; border-radius: 50%; background: #f2f4f7; display: flex; align-items: center; justify-content: center; color: #5c6675; transition: transform .25s ease; flex: none; }
