@@ -53,15 +53,16 @@ service cloud.firestore {
                     && request.resource.data.accettataZona == null
                     && request.resource.data.presaSipol == null
                     && request.resource.data.trasmessaSipol == false
-                    && request.resource.data.titolo is string
-                    && request.resource.data.titolo.size() > 0
+                    && request.resource.data.priorita == null
+                    && request.resource.data.evento is string
+                    && request.resource.data.evento.size() > 0
                     && request.resource.data.testo is string
                     && request.resource.data.testo.size() > 0
                     && request.resource.data.testo.size() <= 360;
 
       // Responsabile della zona: consegna, accettazione, rifiuto, trasmissione.
       allow update: if isRespDi(resource.data.zona)
-                    && changed().hasOnly(['consegna', 'stato', 'accettataZona', 'motivoRifiuto', 'trasmessaSipol', 'responsabileUid', 'updatedAt'])
+                    && changed().hasOnly(['consegna', 'stato', 'accettataZona', 'motivoRifiuto', 'trasmessaSipol', 'responsabileUid', 'priorita', 'updatedAt'])
                     && request.resource.data.stato in ['in_attesa', 'in_lavorazione', 'rifiutato']
                     && (request.resource.data.stato != 'rifiutato' || request.resource.data.motivoRifiuto.size() > 0);
 

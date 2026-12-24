@@ -18,7 +18,7 @@ export function Salvati({ onOpen }) {
         <button key={s.id} className="listrow" onClick={() => onOpen(s.comId)}>
           <span className="ico"><Bookmark size={20} /></span>
           <span className="main">
-            <span className="t">{s.titolo || 'Segnalazione'}</span>
+            <span className="t">{s.evento || 'Segnalazione'}</span>
             <span className="s">{dataIt(s.createdAt)}</span>
           </span>
           <ChevronRight size={18} color="#b8c0cc" />

@@ -5,6 +5,11 @@ import { Chat } from './Chat.jsx';
 import { StatoBadge, Consegna, MapPin } from './icons.jsx';
 import { dataBreve } from './stati.js';
 
+function Prio({ p }) {
+  if (!p) return null;
+  return <span className={`prio prio-${p.codice}`}>{p.codice} · {p.livello}</span>;
+}
+
 // Scheda di una segnalazione lato staff (responsabile / stazione): dati completi, azioni e chat.
 export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
   const [chat, setChat] = useState(false);
@@ -13,11 +18,17 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
     <article className="card">
       <header className="card-head">
         <time>{dataBreve(c.createdAt)}</time>
-        <span className="row" style={{ gap: '.4rem' }}><Consegna consegna={c.consegna} /><StatoBadge stato={c.stato} /></span>
+        <span className="row" style={{ gap: '.4rem' }}>
+          <Prio p={c.priorita} />
+          <Consegna consegna={c.consegna} />
+          <StatoBadge stato={c.stato} />
+        </span>
       </header>
-      <strong>{c.titolo}</strong>
-      {c.motivoNome && <div className="muted small">{c.motivoNome}</div>}
+      <strong>{c.evento}</strong>
+      {c.descrizioneStd && <p className="muted small" style={{ margin: '.2rem 0' }}>{c.descrizioneStd}</p>}
+      {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
       {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
+      {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
       <Autore uid={c.uid} />
       <p className="testo">{c.testo}</p>
       <Allegati items={c.allegati} />

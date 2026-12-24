@@ -22,7 +22,7 @@ export function Dettaglio({ comId, onBack }) {
     const r = doc(db, 'users', user.uid, 'salvati', comId);
     try {
       if (salvato) { await deleteDoc(r); setSalvato(false); toast('Rimosso dai salvati.'); }
-      else { await setDoc(r, { comId, titolo: c.titolo || '', createdAt: serverTimestamp() }); setSalvato(true); toast('Salvato.'); }
+      else { await setDoc(r, { comId, evento: c.evento || '', createdAt: serverTimestamp() }); setSalvato(true); toast('Salvato.'); }
     } catch (err) { errore(err); }
   };
 
@@ -42,9 +42,11 @@ export function Dettaglio({ comId, onBack }) {
             </button>
           </span>
         </header>
-        <h2 style={{ margin: '.2rem 0' }}>{c.titolo}</h2>
-        {c.motivoNome && <div className="muted small">{c.motivoNome}</div>}
+        <h2 style={{ margin: '.2rem 0' }}>{c.evento}</h2>
+        {c.descrizioneStd && <p className="muted small">{c.descrizioneStd}</p>}
+        {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
         {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
+        {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
         <p className="testo">{c.testo}</p>
         <Allegati items={c.allegati} />
         <div style={{ marginTop: '.5rem' }}><StatoBadge stato={c.stato} /></div>

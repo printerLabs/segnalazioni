@@ -24,8 +24,7 @@ export function MiaCard({ c, onOpen }) {
           <StatoBadge stato={c.stato} />
         </span>
       </header>
-      <strong>{c.titolo}</strong>
-      {c.motivoNome && <div className="muted small">{c.motivoNome}</div>}
+      <strong>{c.evento}</strong>
       <p className="testo" style={{ margin: '.35rem 0 0' }}>{c.testo?.length > 120 ? `${c.testo.slice(0, 117)}…` : c.testo}</p>
     </article>
   );

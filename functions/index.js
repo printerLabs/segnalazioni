@@ -63,12 +63,12 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   // Nuova segnalazione -> responsabili della stessa zona.
   if (!before) {
     const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
-    lavori.push(push(resp, 'Nuova segnalazione', breve(after.titolo)));
+    lavori.push(push(resp, 'Nuova segnalazione', breve(after.evento)));
   }
 
   // Trasmessa alla stazione operativa.
   if (after.trasmessaSipol && !(before && before.trasmessaSipol)) {
-    lavori.push(push(await utentiConRuolo('stazione'), 'Nuova segnalazione da gestire', breve(after.titolo)));
+    lavori.push(push(await utentiConRuolo('stazione'), 'Nuova segnalazione da gestire', breve(after.evento)));
   }
 
   // Cambio di stato di lavorazione -> avviso + push all'autore.
@@ -76,7 +76,7 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
     const a = await autore();
     if (after.stato === 'in_lavorazione') {
       lavori.push(avviso(after.uid, 'Segnalazione accettata', 'Il responsabile ha accettato la tua segnalazione.', id));
-      lavori.push(push([a], 'Segnalazione accettata', breve(after.titolo)));
+      lavori.push(push([a], 'Segnalazione accettata', breve(after.evento)));
     } else if (after.stato === 'rifiutato') {
       lavori.push(avviso(after.uid, 'Segnalazione rifiutata', after.motivoRifiuto, id));
       lavori.push(push([a], 'Segnalazione rifiutata', breve(after.motivoRifiuto)));
@@ -90,7 +90,7 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   if (after.presaSipol && !(before && before.presaSipol)) {
     const a = await autore();
     lavori.push(avviso(after.uid, 'Presa in carico', 'La stazione operativa ha preso in carico la tua segnalazione.', id));
-    lavori.push(push([a], 'Presa in carico', breve(after.titolo)));
+    lavori.push(push([a], 'Presa in carico', breve(after.evento)));
   }
 
   // Chiusura -> copia pubblica al comune (senza dati personali). Altrimenti nessuna copia.
@@ -98,7 +98,7 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
     lavori.push(pubRef.set({
       comune: after.comune || '',
       comuneNome: after.comuneNome || '',
-      titolo: after.titolo || '',
+      evento: after.evento || '',
       testo: after.testo || '',
       chiusaNota: after.chiusaNota || '',
       createdAt: after.updatedAt || FieldValue.serverTimestamp(),

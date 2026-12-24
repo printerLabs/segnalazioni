@@ -23,7 +23,7 @@ export function Comunicazioni() {
       {lista.map((c) => (
         <article key={c.id} className="card">
           <header className="card-head"><time>{dataIt(c.createdAt)}</time></header>
-          <strong>{c.titolo}</strong>
+          <strong>{c.evento}</strong>
           <p className="testo" style={{ margin: '.35rem 0 0' }}>{c.testo}</p>
           {c.chiusaNota && <p className="nota"><strong>{STAZIONE_NOME}:</strong> {c.chiusaNota}</p>}
         </article>

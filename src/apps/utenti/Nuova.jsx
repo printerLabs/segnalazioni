@@ -5,14 +5,13 @@ import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useLista } from '@shared/Geo.jsx';
 import { Field, errore, toast } from '@shared/ui.jsx';
-import { Paperclip, Mic, Image as ImgIco, Video as VidIco, X } from '@shared/icons.jsx';
+import { Paperclip, Mic, Image as ImgIco, Video as VidIco, X, MapPin } from '@shared/icons.jsx';
 import { geoDi } from '@shared/stati.js';
 
 const MAX_MB = 50;
 const MAX_DESC = 360;
 const tipoDi = (mime) => (mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : 'audio');
 
-// Registrazione di un messaggio vocale dal microfono.
 function Registratore({ onAudio }) {
   const [rec, setRec] = useState(null);
   const start = async () => {
@@ -41,12 +40,25 @@ function Registratore({ onAudio }) {
 
 export function Nuova({ onDone }) {
   const { user, profile } = useAuth();
-  const { voci: motivi } = useLista('motivo', null);
-  const [f, setF] = useState({ titolo: '', motivo: '', indirizzo: '', testo: '' });
+  const { voci: eventi } = useLista('evento', null);
+  const [f, setF] = useState({ eventoId: '', targa: '', indirizzo: '', testo: '' });
+  const [coord, setCoord] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const input = useRef();
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const evento = eventi.find((x) => x.id === f.eventoId);
+
+  const tagPosizione = () => {
+    if (!navigator.geolocation) return toast('Geolocalizzazione non disponibile.');
+    toast('Rilevamento posizione…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setCoord({ lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6) }),
+      () => toast('Impossibile ottenere la posizione. Controlla i permessi.'),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   const add = (list) => {
     const ok = [];
@@ -71,10 +83,11 @@ export function Nuova({ onDone }) {
       }
       await setDoc(docRef, {
         uid: user.uid,
-        titolo: f.titolo.trim(),
-        motivoId: f.motivo,
-        motivoNome: motivi.find((m) => m.id === f.motivo)?.nome || '',
+        evento: evento?.nome || '',
+        descrizioneStd: evento?.testo || '',
+        targa: f.targa.trim().toUpperCase(),
         indirizzo: f.indirizzo.trim(),
+        coordinate: coord,
         testo: f.testo.trim(),
         allegati,
         ...geoDi(profile),
@@ -85,6 +98,7 @@ export function Nuova({ onDone }) {
         trasmessaSipol: false,
         responsabileUid: null,
         stazioneUid: null,
+        priorita: null,
         motivoRifiuto: '',
         chiusaNota: '',
         createdAt: serverTimestamp(),
@@ -103,16 +117,34 @@ export function Nuova({ onDone }) {
   return (
     <form className="card" onSubmit={invia}>
       <h2>Invia segnalazione</h2>
-      <Field label="Titolo"><input required maxLength={120} value={f.titolo} onChange={set('titolo')} /></Field>
-      <Field label="Motivo">
-        <select required value={f.motivo} onChange={set('motivo')}>
+      <Field label="Evento">
+        <select required value={f.eventoId} onChange={set('eventoId')}>
           <option value="">— seleziona —</option>
-          {motivi.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          {eventi.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
         </select>
       </Field>
-      {motivi.length === 0 && <p className="muted small">Nessun motivo disponibile: chiedi al super admin di crearli.</p>}
-      <Field label="Indirizzo / Posizione"><input maxLength={200} placeholder="es. via Giacomo Matteotti 34" value={f.indirizzo} onChange={set('indirizzo')} /></Field>
-      <Field label={`Descrizione (max ${MAX_DESC} caratteri)`}>
+      {eventi.length === 0 && <p className="muted small">Nessun evento disponibile: chiedi al super admin di caricarli.</p>}
+      {evento?.testo && (
+        <Field label="Descrizione">
+          <textarea readOnly value={evento.testo} style={{ minHeight: '4rem', background: '#f2f4f7' }} />
+        </Field>
+      )}
+      <Field label="Targa auto (facoltativa)">
+        <input maxLength={15} placeholder="es. AB123CD" value={f.targa} onChange={(e) => setF({ ...f, targa: e.target.value.toUpperCase() })} />
+      </Field>
+      <Field label="Indirizzo / Posizione">
+        <input maxLength={200} placeholder="es. via Giacomo Matteotti 34" value={f.indirizzo} onChange={set('indirizzo')} />
+      </Field>
+      <div className="row" style={{ marginTop: '-.35rem', marginBottom: '.75rem' }}>
+        <button type="button" className="btn ghost small" onClick={tagPosizione}><MapPin size={15} /> Tag posizione</button>
+        {coord && (
+          <span className="small">
+            <a href={`https://maps.google.com/?q=${coord.lat},${coord.lng}`} target="_blank" rel="noreferrer">{coord.lat}, {coord.lng}</a>
+            {' '}<button type="button" className="icon" aria-label="Rimuovi posizione" onClick={() => setCoord(null)}><X size={14} /></button>
+          </span>
+        )}
+      </div>
+      <Field label={`Breve descrizione (max ${MAX_DESC} caratteri)`}>
         <textarea required maxLength={MAX_DESC} value={f.testo} onChange={set('testo')} />
       </Field>
       <div className="small muted" style={{ textAlign: 'right', marginTop: '-.5rem' }}>{f.testo.length}/{MAX_DESC}</div>

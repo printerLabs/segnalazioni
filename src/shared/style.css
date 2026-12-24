@@ -154,3 +154,10 @@ body { min-height: 100vh; }
 .avatar-sm { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: #e6e9ee; }
 .drawer button .ico { display: inline-flex; vertical-align: -3px; margin-right: .5rem; color: inherit; }
 .drawer button .count { background: #c62828; color: #fff; border-radius: 99px; font-size: .7rem; padding: 0 .4rem; margin-left: auto; float: right; }
+
+/* Priorità (solo staff) */
+.prio { display: inline-flex; align-items: center; padding: .15rem .55rem; border-radius: 99px; font-size: .74rem; font-weight: 700; white-space: nowrap; }
+.prio-P1 { background: #ffebee; color: #b71c1c; }
+.prio-P2 { background: #fff3e0; color: #b23c00; }
+.prio-P3 { background: #e3f2fd; color: #0d47a1; }
+.prio-P4 { background: #eceff1; color: #455a64; }

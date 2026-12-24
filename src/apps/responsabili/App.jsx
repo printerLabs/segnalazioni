@@ -6,6 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { Account } from '@shared/Account.jsx';
+import { useLista } from '@shared/Geo.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
@@ -27,26 +28,47 @@ const combacia = (c, filtro) => ({
   tutte: true,
 }[filtro]);
 
-function Messaggio({ c }) {
+function Messaggio({ c, priorita }) {
   const { user } = useAuth();
   const [rifiuto, setRifiuto] = useState(false);
+  const [accetto, setAccetto] = useState(false);
   const [motivo, setMotivo] = useState('');
+  const [prioId, setPrioId] = useState('');
 
   const salva = (data) =>
     updateDoc(doc(db, 'comunicazioni', c.id), { ...data, updatedAt: serverTimestamp() }).catch(errore);
 
   const visualizza = () => { if (c.consegna !== 'visualizzato') salva({ consegna: 'visualizzato' }); };
-  const accetta = () => salva({ stato: 'in_lavorazione', accettataZona: serverTimestamp(), responsabileUid: user.uid, consegna: 'visualizzato' });
+  const accetta = (e) => {
+    e.preventDefault();
+    const p = priorita.find((x) => x.id === prioId);
+    salva({ stato: 'in_lavorazione', accettataZona: serverTimestamp(), responsabileUid: user.uid, consegna: 'visualizzato', priorita: { codice: p.codice, livello: p.nome } });
+    setAccetto(false);
+  };
   const trasmetti = () => salva({ trasmessaSipol: true });
   const rifiuta = (e) => { e.preventDefault(); salva({ stato: 'rifiutato', motivoRifiuto: motivo.trim(), responsabileUid: user.uid, consegna: 'visualizzato' }); setRifiuto(false); };
 
   const azioni = (
     <>
-      {c.stato === 'in_attesa' && !rifiuto && (
+      {c.stato === 'in_attesa' && !rifiuto && !accetto && (
         <div className="row" style={{ marginTop: '.6rem' }}>
-          <button className="btn" onClick={accetta}>Accetta</button>
+          <button className="btn" onClick={() => setAccetto(true)}>Accetta</button>
           <button className="btn danger" onClick={() => setRifiuto(true)}>Rifiuta</button>
         </div>
+      )}
+      {c.stato === 'in_attesa' && accetto && (
+        <form style={{ marginTop: '.6rem' }} onSubmit={accetta}>
+          <Field label="Priorità">
+            <select required value={prioId} onChange={(e) => setPrioId(e.target.value)}>
+              <option value="">— seleziona —</option>
+              {priorita.map((p) => <option key={p.id} value={p.id}>{p.codice} · {p.nome} — {p.testo}</option>)}
+            </select>
+          </Field>
+          <div className="row">
+            <button className="btn">Conferma accettazione</button>
+            <button type="button" className="btn ghost" onClick={() => setAccetto(false)}>Annulla</button>
+          </div>
+        </form>
       )}
       {c.stato === 'in_attesa' && rifiuto && (
         <form style={{ marginTop: '.6rem' }} onSubmit={rifiuta}>
@@ -72,6 +94,8 @@ function Messaggio({ c }) {
 
 function Messaggi({ zona }) {
   const [filtro, setFiltro] = useState('da_valutare');
+  const { voci } = useLista('priorita', null);
+  const priorita = [...voci].sort((a, b) => (a.ordine ?? 9) - (b.ordine ?? 9));
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
 
   // Consegna automatica: segna "recapitato" quando il responsabile riceve la segnalazione.
@@ -84,7 +108,7 @@ function Messaggi({ zona }) {
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Messaggio key={c.id} c={c} />)}
+      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} />)}
     </>
   );
 }
