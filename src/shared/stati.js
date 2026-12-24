@@ -1,16 +1,17 @@
-// Stato lato responsabile (visibile solo all'autore e allo staff).
-export const STATI_RESP = {
+// ---- Consegna (spunte automatiche, stile messaggistica) ----
+export const CONSEGNA = {
   inviato: 'Inviato',
-  visto: 'Visto',
-  trasmesso: 'Trasmesso',
-  rifiutato: 'Rifiutato',
+  recapitato: 'Recapitato',
+  visualizzato: 'Visualizzato',
 };
+export const CONSEGNA_ORD = ['inviato', 'recapitato', 'visualizzato'];
 
-// Stato lato stazione operativa.
-export const STATI_STAZ = {
-  nuova: 'Nuova',
-  presa_in_carico: 'Presa in carico',
-  chiusa: 'Chiusa',
+// ---- Stato di lavorazione ----
+export const STATO = {
+  in_attesa: 'In attesa',
+  in_lavorazione: 'In Lavorazione',
+  rifiutato: 'Rifiutato',
+  chiuso: 'Chiuso',
 };
 
 export const RUOLI = {
@@ -33,6 +34,13 @@ export const geoDi = (o = {}) =>
 export const luogo = (o = {}) =>
   [o.zonaNome, o.comuneNome, o.provinciaNome, o.regioneNome].filter(Boolean).join(', ');
 
+// "Comune — Zona: X" per l'intestazione.
+export const comuneZona = (o = {}) => {
+  const c = o.comuneNome || '';
+  const z = o.zonaNome ? `Zona: ${o.zonaNome}` : '';
+  return [c, z].filter(Boolean).join(' · ');
+};
+
 export const dataIt = (ts) => {
   const d = ts?.toDate ? ts.toDate() : ts ? new Date(ts) : null;
   if (!d) return '…';
@@ -40,4 +48,11 @@ export const dataIt = (ts) => {
     ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 };
 
+export const dataBreve = (ts) => {
+  const d = ts?.toDate ? ts.toDate() : ts ? new Date(ts) : null;
+  if (!d) return '…';
+  return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
 export const perData = (a, b) => (b.createdAt?.toMillis?.() ?? Date.now()) - (a.createdAt?.toMillis?.() ?? Date.now());
+export const perDataAsc = (a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0);

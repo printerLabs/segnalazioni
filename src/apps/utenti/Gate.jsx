@@ -3,13 +3,14 @@ import { signInWithCustomToken, signOut } from 'firebase/auth';
 import { auth, callFn } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { deviceId } from '@shared/device.js';
-import { AppFooter, AppHeader, Field, errore } from '@shared/ui.jsx';
+import { AppFooter, Field, errore } from '@shared/ui.jsx';
+import { ShieldCheck } from '@shared/icons.jsx';
+import { APP_NOME } from '@shared/branding.js';
 import { ProfiloUtente } from './Profilo.jsx';
 
 function Guscio({ children }) {
   return (
     <div className="gate">
-      <AppHeader />
       <div className="center">{children}</div>
       <AppFooter />
     </div>
@@ -34,7 +35,7 @@ function AccediNumero() {
 
   return (
     <form className="auth card" onSubmit={submit}>
-      <h2>{__APP__.name}</h2>
+      <div className="hero"><ShieldCheck size={56} /><h2>{APP_NOME}</h2></div>
       <Field label="Numero di cellulare">
         <input type="tel" required autoComplete="tel" placeholder="es. 347 1234567" value={numero} onChange={(e) => setNumero(e.target.value)} />
       </Field>

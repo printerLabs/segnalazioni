@@ -1,4 +1,7 @@
-// Testi di header e footer, condivisi da tutte le app e da tutte le pagine (login incluso).
-// Modificare qui per cambiarli ovunque.
-export const HEADER_TESTO = 'Intestazione da personalizzare';
-export const FOOTER_TESTO = 'Testo del footer da personalizzare';
+// Marchio dell'app, condiviso da tutte le pagine (login incluso).
+export const APP_NOME = 'Sicurezza di Quartiere';
+export const STAZIONE_NOME = 'SIPOL'; // nome della stazione operativa
+
+// Compatibilità con i componenti esistenti.
+export const HEADER_TESTO = APP_NOME;
+export const FOOTER_TESTO = APP_NOME;
