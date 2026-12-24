@@ -161,3 +161,22 @@ body { min-height: 100vh; }
 .prio-P2 { background: #fff3e0; color: #b23c00; }
 .prio-P3 { background: #e3f2fd; color: #0d47a1; }
 .prio-P4 { background: #eceff1; color: #455a64; }
+
+/* Card espandibile (Home utente) */
+.ecard { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: .75rem; overflow: hidden; }
+.ecard-head { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; cursor: pointer; }
+.ecard-ico { width: 44px; height: 44px; border-radius: 12px; background: #e8eaf6; color: var(--primary); display: flex; align-items: center; justify-content: center; flex: none; }
+.ecard-tt { flex: 1; min-width: 0; }
+.ecard-tt .t { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ecard-tt .s { display: block; color: #6b7686; font-size: .86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ecard-arrow { width: 36px; height: 36px; border-radius: 50%; background: #f2f4f7; display: flex; align-items: center; justify-content: center; color: #5c6675; transition: transform .25s ease; flex: none; }
+.ecard.open .ecard-arrow { transform: rotate(180deg); }
+.ecard-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s ease; }
+.ecard.open .ecard-body { grid-template-rows: 1fr; }
+.ecard-body > .ecard-inner { overflow: hidden; }
+.ecard-inner { padding: 0 1rem; }
+.ecard.open .ecard-inner { padding: 0 1rem 1rem; border-top: 1px solid #eef0f3; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
+.tile { background: #f2f4f7; border-radius: 12px; padding: .55rem .8rem; }
+.tile .k { color: #6b7686; font-size: .78rem; }
+.tile .v { font-weight: 700; }
