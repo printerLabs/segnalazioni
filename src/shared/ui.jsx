@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dataIt, luogo, STATI_RESP, STATI_STAZ } from './stati.js';
+import { dataIt, luogo, STATO, CONSEGNA } from './stati.js';
 import { FOOTER_TESTO, HEADER_TESTO } from './branding.js';
 
 // ---- Toast ----
@@ -25,9 +25,10 @@ export function Toasts() {
 export const errore = (e) => toast(e?.message || 'Errore');
 
 // ---- Elementi di base ----
+const ETICHETTE = { ...STATO, ...CONSEGNA };
 export function Badge({ stato }) {
   if (!stato) return null;
-  return <span className={`badge badge-${stato}`}>{STATI_RESP[stato] || STATI_STAZ[stato] || stato}</span>;
+  return <span className={`badge badge-${stato}`}>{ETICHETTE[stato] || stato}</span>;
 }
 
 export function Field({ label, children }) {

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 // Una sola base di codice, 4 app: si sceglie con --mode (utenti | responsabili | stazione | admin).
 const APPS = {
-  utenti: { name: 'Segnalazioni', short: 'Segnalazioni', color: '#1565c0', port: 5173 },
+  utenti: { name: 'Sicurezza di Quartiere', short: 'Sicurezza di Quartiere', color: '#1565c0', port: 5173 },
   responsabili: { name: 'Segnalazioni – Responsabili', short: 'Responsabili', color: '#2e7d32', port: 5174 },
   stazione: { name: 'Segnalazioni – Stazione operativa', short: 'Stazione', color: '#c62828', port: 5175 },
   admin: { name: 'Segnalazioni – Super admin', short: 'Admin', color: '#4527a0', port: 5176 },

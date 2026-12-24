@@ -1,4 +1,4 @@
-const { onDocumentWritten } = require('firebase-functions/v2/firestore');
+const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
@@ -43,64 +43,87 @@ const breve = (s = '') => (s.length > 120 ? `${s.slice(0, 117)}…` : s);
 
 // ---------------------------------------------------------------- comunicazioni
 
-// A ogni modifica di una comunicazione: notifiche push + copia pubblica senza dati personali.
+const avviso = (destUid, titolo, testo, comId) =>
+  db.collection('avvisi').add({
+    destUid, titolo, testo: testo || '', comId: comId || null,
+    letto: false, createdAt: FieldValue.serverTimestamp(),
+  });
+
+// A ogni modifica di una segnalazione: notifiche/avvisi + copia pubblica al comune alla chiusura.
 exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) => {
   const before = event.data.before.exists ? event.data.before.data() : null;
   const after = event.data.after.exists ? event.data.after.data() : null;
-  const pubRef = db.doc(`pubbliche/${event.params.id}`);
-
+  const id = event.params.id;
+  const pubRef = db.doc(`comunicazioniComune/${id}`);
   if (!after) return pubRef.delete();
 
-  const autore = () => db.doc(`users/${after.uid}`).get();
+  const autore = async () => db.doc(`users/${after.uid}`).get();
   const lavori = [];
 
-  // Nuova comunicazione -> responsabili della stessa zona.
+  // Nuova segnalazione -> responsabili della stessa zona.
   if (!before) {
     const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
-    lavori.push(push(resp, 'Nuova comunicazione da valutare', breve(after.testo)));
+    lavori.push(push(resp, 'Nuova segnalazione', breve(after.titolo)));
   }
 
-  // Decisione del responsabile -> autore; se trasmessa -> stazione operativa.
-  if (before && before.statoResponsabile !== after.statoResponsabile) {
-    if (after.statoResponsabile === 'trasmesso') {
-      lavori.push(push([await autore()], 'Comunicazione trasmessa', 'La tua comunicazione è stata trasmessa alla stazione operativa.'));
-      lavori.push(push(await utentiConRuolo('stazione'), 'Nuova comunicazione', breve(after.testo)));
-    } else if (after.statoResponsabile === 'rifiutato') {
-      lavori.push(push([await autore()], 'Comunicazione rifiutata', breve(after.motivoRifiuto)));
+  // Trasmessa alla stazione operativa.
+  if (after.trasmessaSipol && !(before && before.trasmessaSipol)) {
+    lavori.push(push(await utentiConRuolo('stazione'), 'Nuova segnalazione da gestire', breve(after.titolo)));
+  }
+
+  // Cambio di stato di lavorazione -> avviso + push all'autore.
+  if (before && before.stato !== after.stato) {
+    const a = await autore();
+    if (after.stato === 'in_lavorazione') {
+      lavori.push(avviso(after.uid, 'Segnalazione accettata', 'Il responsabile ha accettato la tua segnalazione.', id));
+      lavori.push(push([a], 'Segnalazione accettata', breve(after.titolo)));
+    } else if (after.stato === 'rifiutato') {
+      lavori.push(avviso(after.uid, 'Segnalazione rifiutata', after.motivoRifiuto, id));
+      lavori.push(push([a], 'Segnalazione rifiutata', breve(after.motivoRifiuto)));
+    } else if (after.stato === 'chiuso') {
+      lavori.push(avviso(after.uid, 'Segnalazione chiusa', after.chiusaNota, id));
+      lavori.push(push([a], 'Segnalazione chiusa', breve(after.chiusaNota)));
     }
   }
 
-  // Avanzamento della stazione operativa -> autore; presa in carico -> anche tutti gli altri utenti.
-  if (before && before.statoStazione !== after.statoStazione && PUBBLICI.includes(after.statoStazione)) {
-    const chiusa = after.statoStazione === 'chiusa';
-    lavori.push(push(
-      [await autore()],
-      chiusa ? 'Comunicazione chiusa' : 'Comunicazione presa in carico',
-      breve(after.notaStazione) || 'Aggiornamento dalla stazione operativa.'
-    ));
-    if (!chiusa) {
-      const altri = (await utentiConRuolo('utente')).filter((d) => d.id !== after.uid);
-      lavori.push(push(altri, 'Nuova comunicazione presa in carico', breve(after.testo)));
-    }
+  // Presa in carico dalla stazione -> avviso all'autore.
+  if (after.presaSipol && !(before && before.presaSipol)) {
+    const a = await autore();
+    lavori.push(avviso(after.uid, 'Presa in carico', 'La stazione operativa ha preso in carico la tua segnalazione.', id));
+    lavori.push(push([a], 'Presa in carico', breve(after.titolo)));
   }
 
-  // Copia pubblica: esiste solo dopo la presa in carico e non contiene l'autore.
-  if (PUBBLICI.includes(after.statoStazione)) {
-    const pub = {
-      testo: after.testo,
-      allegati: after.allegati || [],
-      createdAt: after.createdAt,
-      updatedAt: after.updatedAt || null,
-      statoStazione: after.statoStazione,
-      notaStazione: after.notaStazione || '',
-    };
-    for (const k of GEO) pub[k] = after[k] || '';
-    lavori.push(pubRef.set(pub));
+  // Chiusura -> copia pubblica al comune (senza dati personali). Altrimenti nessuna copia.
+  if (after.stato === 'chiuso') {
+    lavori.push(pubRef.set({
+      comune: after.comune || '',
+      comuneNome: after.comuneNome || '',
+      titolo: after.titolo || '',
+      testo: after.testo || '',
+      chiusaNota: after.chiusaNota || '',
+      createdAt: after.updatedAt || FieldValue.serverTimestamp(),
+    }));
   } else {
     lavori.push(pubRef.delete());
   }
 
   return Promise.all(lavori);
+});
+
+// Nuovo messaggio in chat -> avviso/push alla controparte.
+exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', async (event) => {
+  const m = event.data.data();
+  const com = (await db.doc(`comunicazioni/${event.params.id}`).get()).data();
+  if (!com) return null;
+
+  if (m.da === 'utente') {
+    const dest = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === com.zona);
+    if (com.presaSipol) dest.push(...(await utentiConRuolo('stazione')));
+    return push(dest, 'Nuovo messaggio', breve(m.testo));
+  }
+  const a = await db.doc(`users/${com.uid}`).get();
+  await avviso(com.uid, 'Nuovo messaggio', breve(m.testo), event.params.id);
+  return push([a], 'Nuovo messaggio', breve(m.testo));
 });
 
 // ---------------------------------------------------------------- utenze
