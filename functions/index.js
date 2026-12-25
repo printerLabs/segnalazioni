@@ -49,28 +49,14 @@ const avviso = (destUid, titolo, testo, comId) =>
     letto: false, createdAt: FieldValue.serverTimestamp(),
   });
 
-// Dati identificativi del messaggio:
-// - codice utente: 5 caratteri alfanumerici (senza simboli ambigui), univoco e fisso per utente;
-// - numero: sequenziale per utente, a partire da 1.
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const generaCodice = () => Array.from({ length: 5 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
-
-async function datiMessaggio(uid) {
+// Numero sequenziale del messaggio, per utente, a partire da 1.
+async function numeroMessaggio(uid) {
   const uRef = db.doc(`users/${uid}`);
-  const rRef = db.doc('contatori/_utenti');
   return db.runTransaction(async (tx) => {
     const uSnap = await tx.get(uRef);
-    let codice = (uSnap.exists && uSnap.get('codiceUtente')) || null;
     const numero = ((uSnap.exists && uSnap.get('seqMsg')) || 0) + 1;
-    if (!codice) {
-      const rSnap = await tx.get(rRef);
-      const usati = new Set((rSnap.exists && rSnap.get('codici')) || []);
-      codice = generaCodice();
-      while (usati.has(codice)) codice = generaCodice();
-      tx.set(rRef, { codici: FieldValue.arrayUnion(codice) }, { merge: true });
-    }
-    tx.set(uRef, { codiceUtente: codice, seqMsg: numero }, { merge: true });
-    return { codice, numero };
+    tx.set(uRef, { seqMsg: numero }, { merge: true });
+    return numero;
   });
 }
 
@@ -85,11 +71,11 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   const autore = async () => db.doc(`users/${after.uid}`).get();
   const lavori = [];
 
-  // Nuova segnalazione -> codice utente + numero sequenziale + responsabili della stessa zona.
+  // Nuova segnalazione -> numero sequenziale per utente + responsabili della stessa zona.
   if (!before) {
-    if (!after.codice || after.numero == null) {
-      const { codice, numero } = await datiMessaggio(after.uid);
-      lavori.push(db.doc(`comunicazioni/${id}`).update({ codice, numero }));
+    if (after.numero == null) {
+      const numero = await numeroMessaggio(after.uid);
+      lavori.push(db.doc(`comunicazioni/${id}`).update({ numero }));
     }
     const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
     lavori.push(push(resp, 'Nuova segnalazione', breve(after.evento)));
