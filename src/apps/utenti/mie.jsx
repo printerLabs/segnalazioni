@@ -44,7 +44,7 @@ export function MiaCard({ c, archiviato }) {
         onClick={() => setOpen((v) => !v)} onKeyDown={(e) => (e.key === 'Enter' ? setOpen((v) => !v) : null)}>
         <span className="ecard-ico"><FileText size={22} /></span>
         <span className="ecard-tt">
-          <span className="d">{dataBreve(c.createdAt)}</span>
+          <span className="d">{dataBreve(c.createdAt)} · ID: {c.id}</span>
           <span className="t">{c.evento || 'Segnalazione'}</span>
           <span className="s">{c.testo}</span>
           <span className="ecard-badges">
@@ -73,7 +73,6 @@ export function MiaCard({ c, archiviato }) {
           <Allegati items={c.allegati} />
           {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
           {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Esito:</strong> {c.chiusaNota}</p>}
-          <div className="muted small" style={{ marginTop: '.4rem' }}>ID: {c.id}</div>
 
           <h3 style={{ marginTop: '1rem', fontSize: '.95rem' }}>Conversazione</h3>
           <Chat comId={c.id} mio="utente" puoScrivere={chatAperta}

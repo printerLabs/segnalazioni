@@ -22,7 +22,6 @@ function Dettagli({ c }) {
       <Allegati items={c.allegati} />
       {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
       {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Chiusura:</strong> {c.chiusaNota}</p>}
-      <div className="muted small" style={{ marginTop: '.4rem' }}>ID: {c.id}</div>
     </>
   );
 }
@@ -44,7 +43,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
           onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
           <span className="ecard-ico"><FileText size={22} /></span>
           <span className="ecard-tt">
-            <span className="d">{dataBreve(c.createdAt)}</span>
+            <span className="d">{dataBreve(c.createdAt)} · ID: {c.id}</span>
             <span className="t">{c.evento}</span>
             <span className="s">{c.testo}</span>
             <span className="ecard-badges una-riga">
@@ -71,7 +70,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   return (
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
       <header className="card-head">
-        <time>{dataBreve(c.createdAt)}</time>
+        <time>{dataBreve(c.createdAt)} · ID: {c.id}</time>
         <span className="row" style={{ gap: '.4rem' }}>
           <Prio p={c.priorita} />
           <Consegna consegna={c.consegna} />
