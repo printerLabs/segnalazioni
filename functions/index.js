@@ -49,19 +49,23 @@ const avviso = (destUid, titolo, testo, comId) =>
     letto: false, createdAt: FieldValue.serverTimestamp(),
   });
 
-// Codice alfanumerico di 5 caratteri (senza simboli ambigui), univoco nel comune.
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const generaCodice = () => Array.from({ length: 5 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
+// Codice utente: 4 cifre, univoco tra tutti gli utenti. Fisso: identifica l'utente
+// e quindi tutte le sue segnalazioni. Assegnato una sola volta e riusato.
+const genera4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
 
-async function assegnaCodice(comId, comune) {
-  const cRef = db.doc(`contatori/${comune || '_senza_comune'}`);
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(cRef);
-    const usati = new Set((snap.exists && snap.get('codici')) || []);
-    let code = generaCodice();
-    while (usati.has(code)) code = generaCodice();
-    tx.set(cRef, { codici: FieldValue.arrayUnion(code) }, { merge: true });
-    tx.update(db.doc(`comunicazioni/${comId}`), { codice: code });
+async function codiceUtente(uid) {
+  const uRef = db.doc(`users/${uid}`);
+  const rRef = db.doc('contatori/_utenti');
+  return db.runTransaction(async (tx) => {
+    const uSnap = await tx.get(uRef);
+    if (uSnap.exists && uSnap.get('codiceUtente')) return uSnap.get('codiceUtente');
+    const rSnap = await tx.get(rRef);
+    const usati = new Set((rSnap.exists && rSnap.get('codici')) || []);
+    let code = genera4();
+    while (usati.has(code)) code = genera4();
+    tx.set(rRef, { codici: FieldValue.arrayUnion(code) }, { merge: true });
+    tx.set(uRef, { codiceUtente: code }, { merge: true });
+    return code;
   });
 }
 
@@ -76,9 +80,12 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   const autore = async () => db.doc(`users/${after.uid}`).get();
   const lavori = [];
 
-  // Nuova segnalazione -> codice univoco + responsabili della stessa zona.
+  // Nuova segnalazione -> codice utente (4 cifre) + responsabili della stessa zona.
   if (!before) {
-    if (!after.codice) lavori.push(assegnaCodice(id, after.comune));
+    if (!after.codice) {
+      const code = await codiceUtente(after.uid);
+      lavori.push(db.doc(`comunicazioni/${id}`).update({ codice: code }));
+    }
     const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
     lavori.push(push(resp, 'Nuova segnalazione', breve(after.evento)));
   }
