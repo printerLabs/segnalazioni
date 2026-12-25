@@ -25,15 +25,13 @@ const MENU = [
   { key: 'account', label: 'Account', Ico: User },
 ];
 const FILTRI = {
-  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', in_lavorazione: 'Accettate',
-  trasmesse: 'Trasmesse', rifiutate: 'Rifiutate',
+  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', accettate: 'Accettate', rifiutate: 'Rifiutate',
 };
 
 const combacia = (c, filtro) => ({
   tutte: true,
   da_valutare: c.stato === 'in_attesa',
-  in_lavorazione: c.stato === 'in_lavorazione' && !c.trasmessaSipol,
-  trasmesse: c.trasmessaSipol && c.stato !== 'chiuso',
+  accettate: !!c.accettataZona && c.stato !== 'chiuso' && c.stato !== 'rifiutato',
   rifiutate: c.stato === 'rifiutato',
 }[filtro]);
 
@@ -51,10 +49,9 @@ function Messaggio({ c, priorita, motivazioni }) {
   const accetta = (e) => {
     e.preventDefault();
     const p = priorita.find((x) => x.id === prioId);
-    salva({ stato: 'in_lavorazione', accettataZona: serverTimestamp(), responsabileUid: user.uid, consegna: 'visualizzato', priorita: { codice: p.codice, livello: p.nome } });
+    salva({ stato: 'in_lavorazione', accettataZona: serverTimestamp(), trasmessaSipol: true, responsabileUid: user.uid, consegna: 'visualizzato', priorita: { codice: p.codice, livello: p.nome } });
     setAccetto(false);
   };
-  const trasmetti = () => salva({ trasmessaSipol: true });
   const rifiuta = (e) => { e.preventDefault(); salva({ stato: 'rifiutato', motivoRifiuto: motivo.trim(), responsabileUid: user.uid, consegna: 'visualizzato' }); setRifiuto(false); };
 
   const azioni = (
@@ -92,11 +89,6 @@ function Messaggio({ c, priorita, motivazioni }) {
             <button type="button" className="btn ghost" onClick={() => setRifiuto(false)}>Annulla</button>
           </div>
         </form>
-      )}
-      {c.stato === 'in_lavorazione' && !c.trasmessaSipol && (
-        <div className="row" style={{ marginTop: '.6rem' }}>
-          <button className="btn" onClick={trasmetti}>Trasmetti alla stazione</button>
-        </div>
       )}
     </>
   );
