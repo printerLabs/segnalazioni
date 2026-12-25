@@ -220,3 +220,7 @@ body { min-height: 100vh; }
 .ecard-badges.una-riga { flex-wrap: nowrap; gap: .35rem; overflow: hidden; align-items: center; }
 .ecard-badges.una-riga .stato, .ecard-badges.una-riga .prio { font-size: .72rem; padding: .1rem .4rem; white-space: nowrap; }
 .ecard-badges.una-riga .stato span { white-space: nowrap; }
+
+/* Nome autore come prima riga della card */
+.ecard-tt .au { font-weight: 700; font-size: .9rem; color: #2b3442; }
+.ecard-tt .au:empty { display: none; }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Allegati } from './ui.jsx';
-import { Autore } from './Autore.jsx';
+import { Autore, AutoreNome } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
 import { StatoBadge, Consegna, MapPin, FileText, ChevronDown } from './icons.jsx';
 import { dataBreve, CLASSE_STATO } from './stati.js';
@@ -43,6 +43,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
           onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
           <span className="ecard-ico"><FileText size={22} /></span>
           <span className="ecard-tt">
+            <span className="au"><AutoreNome uid={c.uid} /></span>
             <span className="d">{dataBreve(c.createdAt)} · ID: {c.id}</span>
             <span className="t">{c.evento}</span>
             <span className="s">{c.testo}</span>
@@ -69,6 +70,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   const apriChat = () => { setChat((v) => !v); if (!chat) onVisualizza?.(); };
   return (
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
+      <div className="autore small"><strong><AutoreNome uid={c.uid} /></strong></div>
       <header className="card-head">
         <time>{dataBreve(c.createdAt)} · ID: {c.id}</time>
         <span className="row" style={{ gap: '.4rem' }}>

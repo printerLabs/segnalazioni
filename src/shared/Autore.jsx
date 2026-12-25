@@ -4,8 +4,7 @@ import { db } from './firebase.js';
 
 const cache = new Map();
 
-// Dati personali dell'autore: solo per lo staff (le regole negano la lettura agli altri utenti).
-export function Autore({ uid }) {
+function useAutore(uid) {
   const [u, setU] = useState(cache.get(uid));
   useEffect(() => {
     if (cache.has(uid)) return setU(cache.get(uid));
@@ -18,6 +17,12 @@ export function Autore({ uid }) {
       .catch(() => {});
     return () => { on = false; };
   }, [uid]);
+  return u;
+}
+
+// Dati personali dell'autore: solo per lo staff (le regole negano la lettura agli altri utenti).
+export function Autore({ uid }) {
+  const u = useAutore(uid);
   if (!u) return null;
   return (
     <p className="autore small">
@@ -26,4 +31,11 @@ export function Autore({ uid }) {
       {u.email ? ` · ${u.email}` : ''}
     </p>
   );
+}
+
+// Solo nome e cognome dell'autore.
+export function AutoreNome({ uid }) {
+  const u = useAutore(uid);
+  if (!u) return null;
+  return <>{u.nome} {u.cognome}</>;
 }
