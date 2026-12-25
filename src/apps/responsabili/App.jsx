@@ -5,7 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
-import { Inbox, Users, Send, User, Archive } from '@shared/icons.jsx';
+import { House, Users, Send, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
@@ -18,14 +18,14 @@ import { attivaPush } from '@shared/push.js';
 import { luogo, perData } from '@shared/stati.js';
 
 const MENU = [
-  { key: 'messaggi', label: 'Messaggi', Ico: Inbox },
+  { key: 'messaggi', label: 'Messaggi', Ico: House },
   { key: 'utenti', label: 'Utenti', Ico: Users },
   { key: 'comunica', label: 'Comunica', Ico: Send },
   { key: 'archivio', label: 'Archivio', Ico: Archive },
   { key: 'account', label: 'Account', Ico: User },
 ];
 const FILTRI = {
-  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione',
+  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', in_lavorazione: 'Accettate',
   trasmesse: 'Trasmesse', rifiutate: 'Rifiutate',
 };
 

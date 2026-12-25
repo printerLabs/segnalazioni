@@ -16,6 +16,7 @@ export {
 // Icona e classe-colore per lo stato di lavorazione.
 const STATO_ICONA = {
   in_attesa: Clock,
+  accettato: Check,
   trasmesso: Send,
   in_lavorazione: Settings,
   rifiutato: CircleX,
@@ -23,19 +24,21 @@ const STATO_ICONA = {
 };
 const STATO_LABEL = {
   in_attesa: 'In attesa',
+  accettato: 'Accettata',
   trasmesso: 'Trasmessa',
   in_lavorazione: 'In lavorazione',
   rifiutato: 'Rifiutata',
   chiuso: 'Chiusa',
 };
 
-// Stato effettivo mostrato: tiene conto di trasmissione a SIPOL e presa in carico.
+// Stato effettivo mostrato: accettata dal responsabile, trasmessa a SIPOL, presa in carico.
 function chiaveStato(stato, c) {
   if (!c) return stato;
   if (c.stato === 'chiuso') return 'chiuso';
   if (c.stato === 'rifiutato') return 'rifiutato';
   if (c.presaSipol) return 'in_lavorazione';
   if (c.trasmessaSipol) return 'trasmesso';
+  if (c.accettataZona) return 'accettato';
   return c.stato;
 }
 
