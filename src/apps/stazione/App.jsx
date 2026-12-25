@@ -5,7 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
-import { Inbox, Send, Users, User } from '@shared/icons.jsx';
+import { Inbox, Send, Users, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
@@ -20,15 +20,15 @@ const MENU = [
   { key: 'comunicazioni', label: 'Comunicazioni', Ico: Inbox },
   { key: 'comunica', label: 'Comunica', Ico: Send },
   { key: 'responsabili', label: 'Responsabili', Ico: Users },
+  { key: 'archivio', label: 'Archivio', Ico: Archive },
   { key: 'account', label: 'Account', Ico: User },
 ];
-const FILTRI = { da_prendere: 'Da prendere', in_carico: 'In carico', chiuse: 'Chiuse', tutte: 'Tutte' };
+const FILTRI = { tutte: 'Tutte (tranne chiuse)', da_prendere: 'Da prendere', in_carico: 'In carico' };
 
 const combacia = (c, filtro) => ({
-  da_prendere: !c.presaSipol && c.stato !== 'chiuso',
-  in_carico: !!c.presaSipol && c.stato !== 'chiuso',
-  chiuse: c.stato === 'chiuso',
   tutte: true,
+  da_prendere: !c.presaSipol,
+  in_carico: !!c.presaSipol,
 }[filtro]);
 
 function Comunicazione({ c }) {
@@ -62,18 +62,31 @@ function Comunicazione({ c }) {
     </>
   );
 
-  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} />;
+  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile />;
 }
 
 function Comunicazioni() {
-  const [filtro, setFiltro] = useState('da_prendere');
+  const [filtro, setFiltro] = useState('tutte');
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
-  const lista = docs.filter((c) => combacia(c, filtro)).sort(perData);
+  // Le chiuse non compaiono qui: stanno in Archivio.
+  const lista = docs.filter((c) => c.stato !== 'chiuso' && combacia(c, filtro)).sort(perData);
   return (
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Comunicazione key={c.id} c={c} />)}
+    </>
+  );
+}
+
+// Archivio: segnalazioni chiuse trasmesse (sola consultazione).
+function Archivio() {
+  const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
+  const lista = docs.filter((c) => c.stato === 'chiuso').sort(perData);
+  return (
+    <>
+      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere={false} espandibile />)}
     </>
   );
 }
@@ -100,6 +113,7 @@ function Pagine() {
       {page === 'comunicazioni' && <Comunicazioni />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
+      {page === 'archivio' && <Archivio />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>
