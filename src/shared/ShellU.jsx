@@ -19,7 +19,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
     ['profilo', 'Il mio profilo', User],
     ['coordinatori', 'Coordinatori', Users],
     ['comunicazioni', 'Comunicazioni', Landmark, comunicazioni],
-    ['salvati', 'Salvati', Bookmark],
+    ['archivio', 'Archivio', Bookmark],
     ['impostazioni', 'Impostazioni', Settings],
   ];
 

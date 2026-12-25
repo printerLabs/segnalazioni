@@ -186,3 +186,8 @@ body { min-height: 100vh; }
 .msg .when { display: flex; align-items: center; gap: .25rem; }
 .spunte { display: inline-flex; align-items: center; color: #8a93a0; }
 .spunte.letto { color: var(--primary); }
+
+/* Azioni e badge della card (visibili anche da chiusa) */
+.ecard-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; flex: none; }
+.archivia-btn { background: none; border: 0; padding: 0; color: var(--primary); font-size: .78rem; font-weight: 700; cursor: pointer; }
+.ecard-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }

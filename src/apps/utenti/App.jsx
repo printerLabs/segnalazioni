@@ -13,7 +13,7 @@ import { Avvisi } from './Avvisi.jsx';
 import { Numeri } from './Numeri.jsx';
 import { Coordinatori } from './Coordinatori.jsx';
 import { Comunicazioni } from './Comunicazioni.jsx';
-import { Salvati } from './Salvati.jsx';
+import { Archivio } from './Archivio.jsx';
 import { Impostazioni } from './Impostazioni.jsx';
 import { Dettaglio } from './Dettaglio.jsx';
 import { ProfiloUtente } from './Profilo.jsx';
@@ -33,14 +33,14 @@ function Pagine() {
 
   return (
     <ShellU page={page} onNavigate={vai} avvisi={avvisi.docs.length}>
-      {page === 'home' && <Home onOpen={apri} onNuova={() => vai('nuova')} />}
-      {page === 'cerca' && <Cerca onOpen={apri} />}
+      {page === 'home' && <Home onNuova={() => vai('nuova')} />}
+      {page === 'cerca' && <Cerca />}
       {page === 'nuova' && <Nuova onDone={() => vai('home')} />}
       {page === 'avvisi' && <Avvisi onOpen={apri} />}
       {page === 'emergenza' && <Numeri />}
       {page === 'coordinatori' && <Coordinatori />}
       {page === 'comunicazioni' && <Comunicazioni />}
-      {page === 'salvati' && <Salvati onOpen={apri} />}
+      {page === 'archivio' && <Archivio />}
       {page === 'impostazioni' && <Impostazioni />}
       {page === 'profilo' && <ProfiloUtente />}
       {page === 'dettaglio' && comId && <Dettaglio comId={comId} onBack={() => vai('home')} />}

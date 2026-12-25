@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { Allegati } from '@shared/ui.jsx';
+import { Allegati, errore, toast } from '@shared/ui.jsx';
 import { Chat } from '@shared/Chat.jsx';
 import { StatoBadge, Consegna, ChevronDown, FileText, MapPin } from '@shared/icons.jsx';
 import { dataBreve, perData, CONSEGNA } from '@shared/stati.js';
@@ -15,11 +15,29 @@ export function useMie() {
   return { ...q, lista: [...q.docs].sort(perData) };
 }
 
-// Scheda espandibile/comprimibile. Compressa: evento + breve descrizione.
-// Espansa: dettagli, stato con icone e chat (attiva dopo che il responsabile ha visto).
-export function MiaCard({ c }) {
+// Insieme degli id archiviati dall'utente.
+export function useArchivio() {
+  const { user } = useAuth();
+  const { docs } = useQuery(() => collection(db, 'users', user.uid, 'salvati'), [user.uid]);
+  return new Set(docs.map((d) => d.id));
+}
+
+// Scheda espandibile. Chiusa: data, titolo, descrizione, stato e consegna + Archivia.
+// Aperta: dettagli e chat (attiva dopo che il responsabile ha visto).
+export function MiaCard({ c, archiviato }) {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const chatAperta = c.consegna === 'visualizzato';
+
+  const archivia = async (e) => {
+    e.stopPropagation();
+    const r = doc(db, 'users', user.uid, 'salvati', c.id);
+    try {
+      if (archiviato) { await deleteDoc(r); toast('Rimosso dall\u2019archivio.'); }
+      else { await setDoc(r, { comId: c.id, createdAt: serverTimestamp() }); toast('Archiviato.'); }
+    } catch (err) { errore(err); }
+  };
+
   return (
     <article className={`ecard ${open ? 'open' : ''}`}>
       <div className="ecard-head" role="button" tabIndex={0}
@@ -29,8 +47,17 @@ export function MiaCard({ c }) {
           <span className="d">{dataBreve(c.createdAt)}</span>
           <span className="t">{c.evento || 'Segnalazione'}</span>
           <span className="s">{c.testo}</span>
+          <span className="ecard-badges">
+            <StatoBadge stato={c.stato} />
+            <span className="stato" style={{ background: '#f2f4f7', color: '#2b3442' }}>
+              <Consegna consegna={c.consegna} /> {CONSEGNA[c.consegna] || '—'}
+            </span>
+          </span>
         </span>
-        <span className="ecard-arrow"><ChevronDown size={20} /></span>
+        <span className="ecard-actions">
+          <button className="archivia-btn" onClick={archivia}>{archiviato ? 'Rimuovi' : 'Archivia'}</button>
+          <span className="ecard-arrow"><ChevronDown size={20} /></span>
+        </span>
       </div>
       <div className="ecard-body">
         <div className="ecard-inner">
@@ -40,13 +67,6 @@ export function MiaCard({ c }) {
           {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
           {c.testo && <p className="testo">{c.testo}</p>}
           <Allegati items={c.allegati} />
-
-          <div className="row" style={{ gap: '.5rem', margin: '.6rem 0' }}>
-            <StatoBadge stato={c.stato} />
-            <span className="stato" style={{ background: '#f2f4f7', color: '#2b3442' }}>
-              <Consegna consegna={c.consegna} /> {CONSEGNA[c.consegna] || '—'}
-            </span>
-          </div>
           {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
           {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Esito:</strong> {c.chiusaNota}</p>}
 
