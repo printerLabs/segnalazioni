@@ -41,7 +41,8 @@ function Registratore({ onAudio }) {
 export function Nuova({ onDone }) {
   const { user, profile } = useAuth();
   const { voci: eventi } = useLista('evento', null);
-  const [f, setF] = useState({ eventoId: '', targa: '', indirizzo: '', testo: '' });
+  const { voci: viabilita } = useLista('viabilita', null);
+  const [f, setF] = useState({ eventoId: '', targa: '', colore: '', marca: '', modello: '', tipoVia: '', viaNome: '', civico: '', testo: '' });
   const [coord, setCoord] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -87,7 +88,13 @@ export function Nuova({ onDone }) {
         evento: evento?.nome || '',
         descrizioneStd: evento?.testo || '',
         targa: f.targa.trim().toUpperCase(),
-        indirizzo: f.indirizzo.trim(),
+        colore: f.colore.trim(),
+        marca: f.marca.trim(),
+        modello: f.modello.trim(),
+        tipoVia: f.tipoVia,
+        viaNome: f.viaNome.trim(),
+        civico: f.civico.trim(),
+        indirizzo: [f.tipoVia, f.viaNome.trim(), f.civico.trim()].filter(Boolean).join(' '),
         coordinate: coord,
         testo: f.testo.trim(),
         allegati,
@@ -130,12 +137,38 @@ export function Nuova({ onDone }) {
           <textarea readOnly value={evento.testo} style={{ minHeight: '4rem', background: '#f2f4f7' }} />
         </Field>
       )}
-      <Field label="Targa auto (facoltativa)">
-        <input maxLength={15} placeholder="es. AB123CD" value={f.targa} onChange={(e) => setF({ ...f, targa: e.target.value.toUpperCase() })} />
-      </Field>
-      <Field label="Indirizzo / Posizione">
-        <input maxLength={200} placeholder="es. via Giacomo Matteotti 34" value={f.indirizzo} onChange={set('indirizzo')} />
-      </Field>
+      <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
+        <div style={{ flex: '1 1 110px' }}>
+          <Field label="Targa (facoltativa)">
+            <input maxLength={15} placeholder="es. AB123CD" value={f.targa} onChange={(e) => setF({ ...f, targa: e.target.value.toUpperCase() })} />
+          </Field>
+        </div>
+        <div style={{ flex: '1 1 90px' }}>
+          <Field label="Colore"><input maxLength={20} value={f.colore} onChange={set('colore')} /></Field>
+        </div>
+        <div style={{ flex: '1 1 90px' }}>
+          <Field label="Marca"><input maxLength={30} value={f.marca} onChange={set('marca')} /></Field>
+        </div>
+        <div style={{ flex: '1 1 90px' }}>
+          <Field label="Modello"><input maxLength={30} value={f.modello} onChange={set('modello')} /></Field>
+        </div>
+      </div>
+      <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
+        <div style={{ flex: '1 1 120px' }}>
+          <Field label="Tipo">
+            <select value={f.tipoVia} onChange={set('tipoVia')}>
+              <option value="">— seleziona —</option>
+              {viabilita.map((v) => <option key={v.id} value={v.nome}>{v.nome}</option>)}
+            </select>
+          </Field>
+        </div>
+        <div style={{ flex: '2 1 160px' }}>
+          <Field label="Nome"><input maxLength={120} placeholder="es. Giacomo Matteotti" value={f.viaNome} onChange={set('viaNome')} /></Field>
+        </div>
+        <div style={{ flex: '0 1 90px' }}>
+          <Field label="Civico"><input maxLength={10} placeholder="es. 34" value={f.civico} onChange={set('civico')} /></Field>
+        </div>
+      </div>
       <div className="row" style={{ marginTop: '-.35rem', marginBottom: '.75rem' }}>
         <button type="button" className="btn ghost small" onClick={tagPosizione}><MapPin size={15} /> Tag posizione</button>
         {coord && (

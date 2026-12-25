@@ -67,6 +67,7 @@ export function MiaCard({ c, archiviato }) {
         <div className="ecard-inner">
           {c.descrizioneStd && <p className="muted small" style={{ marginTop: '.6rem' }}>{c.descrizioneStd}</p>}
           {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
+          {(c.marca || c.modello || c.colore) && <div className="small"><strong>Veicolo:</strong> {[c.marca, c.modello, c.colore].filter(Boolean).join(' ')}</div>}
           {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
           {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
           {c.testo && <p className="testo">{c.testo}</p>}
