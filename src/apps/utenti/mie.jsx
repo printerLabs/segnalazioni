@@ -73,6 +73,7 @@ export function MiaCard({ c, archiviato }) {
           <Allegati items={c.allegati} />
           {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
           {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Esito:</strong> {c.chiusaNota}</p>}
+          <div className="muted small" style={{ marginTop: '.4rem' }}>ID: {c.id}</div>
 
           <h3 style={{ marginTop: '1rem', fontSize: '.95rem' }}>Conversazione</h3>
           <Chat comId={c.id} mio="utente" puoScrivere={chatAperta}

@@ -22,6 +22,7 @@ function Dettagli({ c }) {
       <Allegati items={c.allegati} />
       {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
       {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Chiusura:</strong> {c.chiusaNota}</p>}
+      <div className="muted small" style={{ marginTop: '.4rem' }}>ID: {c.id}</div>
     </>
   );
 }
