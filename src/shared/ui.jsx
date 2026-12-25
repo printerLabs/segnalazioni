@@ -42,10 +42,12 @@ export function Field({ label, children }) {
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div className="tabs">
-      {Object.entries(tabs).map(([k, label]) => (
-        <button key={k} type="button" className={k === value ? 'on' : ''} onClick={() => onChange(k)}>{label}</button>
-      ))}
+    <div className="filtro">
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Filtro">
+        {Object.entries(tabs).map(([k, label]) => (
+          <option key={k} value={k}>{label}</option>
+        ))}
+      </select>
     </div>
   );
 }
