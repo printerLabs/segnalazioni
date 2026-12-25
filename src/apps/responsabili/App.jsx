@@ -25,7 +25,7 @@ const MENU = [
   { key: 'account', label: 'Account', Ico: User },
 ];
 const FILTRI = {
-  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', accettate: 'Accettate', rifiutate: 'Rifiutate',
+  tutte: 'Tutte', da_valutare: 'Da valutare', accettate: 'Accettate', rifiutate: 'Rifiutate',
 };
 
 const combacia = (c, filtro) => ({

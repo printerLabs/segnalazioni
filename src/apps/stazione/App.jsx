@@ -23,7 +23,7 @@ const MENU = [
   { key: 'archivio', label: 'Archivio', Ico: Archive },
   { key: 'account', label: 'Account', Ico: User },
 ];
-const FILTRI = { tutte: 'Tutte (tranne chiuse)', da_prendere: 'Da prendere', in_carico: 'In carico' };
+const FILTRI = { tutte: 'Tutte', da_prendere: 'Da prendere', in_carico: 'In carico' };
 
 const combacia = (c, filtro) => ({
   tutte: true,
