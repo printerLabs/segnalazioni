@@ -25,11 +25,27 @@ function Pagine() {
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
+  // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app.
+  useEffect(() => {
+    window.history.replaceState({ page: 'home', comId: null }, '');
+    const onPop = (e) => {
+      const s = e.state || { page: 'home', comId: null };
+      setPage(s.page || 'home');
+      setComId(s.comId ?? null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // Contatore avvisi non letti per la barra in basso.
   const avvisi = useQuery(() => query(collection(db, 'avvisi'), where('destUid', '==', user.uid), where('letto', '==', false)), [user.uid]);
 
-  const apri = (id) => { setComId(id); setPage('dettaglio'); };
-  const vai = (p) => { setComId(null); setPage(p); };
+  const nav = (p, id = null) => {
+    setPage(p); setComId(id);
+    window.history.pushState({ page: p, comId: id }, '');
+  };
+  const apri = (id) => nav('dettaglio', id);
+  const vai = (p) => nav(p);
 
   return (
     <ShellU page={page} onNavigate={vai} avvisi={avvisi.docs.length}>
