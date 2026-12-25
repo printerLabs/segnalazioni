@@ -59,7 +59,8 @@ export const dataIt = (ts) => {
 export const dataBreve = (ts) => {
   const d = ts?.toDate ? ts.toDate() : ts ? new Date(ts) : null;
   if (!d) return '…';
-  return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
+    ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 };
 
 export const perData = (a, b) => (b.createdAt?.toMillis?.() ?? Date.now()) - (a.createdAt?.toMillis?.() ?? Date.now());
