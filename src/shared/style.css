@@ -114,6 +114,7 @@ body { min-height: 100vh; }
 .stato svg { flex: none; }
 .stato-in_attesa { background: #fff8e1; color: #8a6d00; }
 .stato-in_lavorazione { background: #fff3e0; color: #b23c00; }
+.stato-trasmesso { background: #e3f0fc; color: #0d47a1; }
 .stato-rifiutato { background: #ffebee; color: #b71c1c; }
 .stato-chiuso { background: #e8f5e9; color: #1b5e20; }
 .consegna { display: inline-flex; align-items: center; color: #6b7686; }

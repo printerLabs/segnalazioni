@@ -48,7 +48,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
             <span className="s">{c.testo}</span>
             <span className="ecard-badges una-riga">
               <Consegna consegna={c.consegna} />
-              <StatoBadge stato={c.stato} />
+              <StatoBadge c={c} />
               <Prio p={c.priorita} />
             </span>
           </span>
@@ -74,7 +74,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
         <span className="row" style={{ gap: '.4rem' }}>
           <Prio p={c.priorita} />
           <Consegna consegna={c.consegna} />
-          <StatoBadge stato={c.stato} />
+          <StatoBadge c={c} />
         </span>
       </header>
       <strong>{c.evento}</strong>

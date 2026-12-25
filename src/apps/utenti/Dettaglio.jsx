@@ -49,7 +49,7 @@ export function Dettaglio({ comId, onBack }) {
         {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
         <p className="testo">{c.testo}</p>
         <Allegati items={c.allegati} />
-        <div style={{ marginTop: '.5rem' }}><StatoBadge stato={c.stato} /></div>
+        <div style={{ marginTop: '.5rem' }}><StatoBadge c={c} /></div>
         {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
         {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>{STAZIONE_NOME}:</strong> {c.chiusaNota}</p>}
       </article>

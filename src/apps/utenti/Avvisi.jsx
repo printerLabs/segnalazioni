@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { collection, doc, query, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { Stato } from '@shared/ui.jsx';
-import { Bell, ChevronRight } from '@shared/icons.jsx';
+import { Stato, errore } from '@shared/ui.jsx';
+import { Bell, ChevronRight, Trash2 } from '@shared/icons.jsx';
 import { dataIt, perData } from '@shared/stati.js';
 
 export function Avvisi({ onOpen }) {
@@ -17,9 +17,23 @@ export function Avvisi({ onOpen }) {
     for (const a of docs) if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {});
   }, [docs]);
 
+  const cancellaTutti = async () => {
+    if (!docs.length || !window.confirm('Cancellare tutti gli avvisi?')) return;
+    try {
+      const b = writeBatch(db);
+      for (const a of docs) b.delete(doc(db, 'avvisi', a.id));
+      await b.commit();
+    } catch (err) { errore(err); }
+  };
+
   return (
     <>
-      <h2>Avvisi</h2>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Avvisi</h2>
+        {lista.length > 0 && (
+          <button className="btn small ghost" onClick={cancellaTutti}><Trash2 size={16} /> Cancella tutti</button>
+        )}
+      </div>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessun avviso.</Stato>
       {lista.map((a) => (
         <button key={a.id} className="listrow" onClick={() => a.comId && onOpen(a.comId)}>

@@ -100,7 +100,8 @@ service cloud.firestore {
     match /avvisi/{id} {
       allow read: if signedIn() && resource.data.destUid == request.auth.uid;
       allow update: if signedIn() && resource.data.destUid == request.auth.uid && changed().hasOnly(['letto']);
-      allow create, delete: if false;
+      allow delete: if signedIn() && resource.data.destUid == request.auth.uid;
+      allow create: if false;
     }
 
     // Comunicazioni al comune (interventi chiusi, senza dati personali): scritte dalle Cloud Functions.

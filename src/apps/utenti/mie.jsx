@@ -49,7 +49,7 @@ export function MiaCard({ c, archiviato }) {
           <span className="s">{c.testo}</span>
           <span className="ecard-badges">
             <Consegna consegna={c.consegna} size={18} />
-            <StatoBadge stato={c.stato} />
+            <StatoBadge c={c} />
           </span>
         </span>
         <span className="ecard-actions">

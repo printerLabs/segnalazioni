@@ -16,23 +16,36 @@ export {
 // Icona e classe-colore per lo stato di lavorazione.
 const STATO_ICONA = {
   in_attesa: Clock,
+  trasmesso: Send,
   in_lavorazione: Settings,
   rifiutato: CircleX,
   chiuso: CircleCheck,
 };
 const STATO_LABEL = {
   in_attesa: 'In attesa',
-  in_lavorazione: 'In Lavorazione',
-  rifiutato: 'Rifiutato',
-  chiuso: 'Chiuso',
+  trasmesso: 'Trasmessa',
+  in_lavorazione: 'In lavorazione',
+  rifiutato: 'Rifiutata',
+  chiuso: 'Chiusa',
 };
 
-export function StatoBadge({ stato, size = 16 }) {
-  if (!stato) return null;
-  const I = STATO_ICONA[stato] || Clock;
+// Stato effettivo mostrato: tiene conto di trasmissione a SIPOL e presa in carico.
+function chiaveStato(stato, c) {
+  if (!c) return stato;
+  if (c.stato === 'chiuso') return 'chiuso';
+  if (c.stato === 'rifiutato') return 'rifiutato';
+  if (c.presaSipol) return 'in_lavorazione';
+  if (c.trasmessaSipol) return 'trasmesso';
+  return c.stato;
+}
+
+export function StatoBadge({ stato, c, size = 16 }) {
+  const chiave = chiaveStato(stato, c);
+  if (!chiave) return null;
+  const I = STATO_ICONA[chiave] || Clock;
   return (
-    <span className={`stato stato-${stato}`}>
-      <I size={size} /> {STATO_LABEL[stato] || stato}
+    <span className={`stato stato-${chiave}`}>
+      <I size={size} /> {STATO_LABEL[chiave] || chiave}
     </span>
   );
 }
