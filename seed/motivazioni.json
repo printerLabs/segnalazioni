@@ -1,0 +1,14 @@
+{
+  "motivazioni": [
+    { "motivo": "Segnalazione duplicata", "descrizione": "Gi\u00e0 presente a sistema" },
+    { "motivo": "Fuori competenza territoriale", "descrizione": "Non rientra nella zona di competenza" },
+    { "motivo": "Dati insufficienti", "descrizione": "Informazioni non sufficienti per intervenire" },
+    { "motivo": "Segnalazione non pertinente", "descrizione": "Non riguarda la sicurezza del quartiere" },
+    { "motivo": "Richiesta non verificabile", "descrizione": "Impossibile verificare quanto riportato" },
+    { "motivo": "Allegati mancanti o illeggibili", "descrizione": "Foto o documenti non utilizzabili" },
+    { "motivo": "Luogo non identificabile", "descrizione": "Indirizzo o posizione non chiari" },
+    { "motivo": "Di competenza di altro ente", "descrizione": "Da inoltrare a un ente diverso" },
+    { "motivo": "Segnalazione ritirata", "descrizione": "Ritirata dall'utente" },
+    { "motivo": "Contenuto inappropriato", "descrizione": "Testo offensivo o non conforme" }
+  ]
+}
