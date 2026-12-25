@@ -213,3 +213,8 @@ body { min-height: 100vh; }
 /* Filtro a tendina (sostituisce i pulsanti filtro nelle app staff) */
 .filtro { margin-bottom: 1rem; }
 .filtro select { width: 100%; padding: .55rem .7rem; font: inherit; border: 1px solid #cfd6df; border-radius: 10px; background: #fff; color: #2b3442; }
+
+/* Riga badge compatta su una sola riga nelle card staff */
+.ecard-badges.una-riga { flex-wrap: nowrap; gap: .35rem; overflow: hidden; align-items: center; }
+.ecard-badges.una-riga .stato, .ecard-badges.una-riga .prio { font-size: .72rem; padding: .1rem .4rem; white-space: nowrap; }
+.ecard-badges.una-riga .stato span { white-space: nowrap; }

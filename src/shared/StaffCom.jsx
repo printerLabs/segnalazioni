@@ -46,10 +46,10 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
             <span className="d">{dataBreve(c.createdAt)}</span>
             <span className="t">{c.evento}</span>
             <span className="s">{c.testo}</span>
-            <span className="ecard-badges">
-              <Prio p={c.priorita} />
+            <span className="ecard-badges una-riga">
               <Consegna consegna={c.consegna} />
               <StatoBadge stato={c.stato} />
+              <Prio p={c.priorita} />
             </span>
           </span>
           <span className="ecard-arrow"><ChevronDown size={20} /></span>
