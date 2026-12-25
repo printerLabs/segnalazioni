@@ -10,12 +10,13 @@ import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { useLista } from '@shared/Geo.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
+import { Broadcast } from '@shared/Broadcast.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { attivaPush } from '@shared/push.js';
 import { luogo, perData } from '@shared/stati.js';
 
-const MENU = { messaggi: 'Messaggi', utenti: 'Utenti', account: 'Account' };
+const MENU = { messaggi: 'Messaggi', utenti: 'Utenti', comunica: 'Comunica', account: 'Account' };
 const FILTRI = {
   da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione', trasmesse: 'Trasmesse',
   rifiutate: 'Rifiutate', chiuse: 'Chiuse', tutte: 'Tutte',
@@ -127,6 +128,7 @@ function Pagine() {
         : <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>)}
       {page === 'messaggi' && zona && <Messaggi zona={zona} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
+      {page === 'comunica' && zona && <Broadcast ambito="zona" />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </Shell>

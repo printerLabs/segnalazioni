@@ -9,6 +9,7 @@ service cloud.firestore {
     function isRespDi(zona) { return signedIn() && role() == 'responsabile' && request.auth.token.zona == zona; }
     function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
     function mioComune() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.comune; }
+    function miaZona() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.zona; }
 
     function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens']; }
     // L'utente completa solo questi campi; il resto lo imposta il responsabile.
@@ -106,6 +107,26 @@ service cloud.firestore {
     match /comunicazioniComune/{id} {
       allow read: if isAdmin() || isStazione() || (signedIn() && resource.data.comune == mioComune());
       allow write: if false;
+    }
+
+    // Messaggi broadcast: responsabile -> utenti della sua zona; stazione -> utenti di un comune.
+    match /broadcast/{id} {
+      allow read: if isAdmin() || isStazione()
+                  || (signedIn() && resource.data.ambito == 'comune' && resource.data.comune == mioComune())
+                  || (signedIn() && resource.data.ambito == 'zona' && resource.data.zona == miaZona());
+      allow create: if signedIn()
+                    && request.resource.data.testo is string
+                    && request.resource.data.testo.size() > 0
+                    && request.resource.data.testo.size() <= 1000
+                    && request.resource.data.autoreUid == request.auth.uid
+                    && request.resource.data.createdAt == request.time
+                    && (
+                      (request.resource.data.ambito == 'zona' && isRespDi(request.resource.data.zona))
+                      || (request.resource.data.ambito == 'comune' && isStazione())
+                      || isAdmin()
+                    );
+      allow delete: if isAdmin() || (signedIn() && resource.data.autoreUid == request.auth.uid);
+      allow update: if false;
     }
   }
 }

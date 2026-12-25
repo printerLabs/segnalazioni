@@ -126,6 +126,16 @@ exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', asy
   return push([a], 'Nuovo messaggio', breve(m.testo));
 });
 
+// Messaggio broadcast: notifica a tutti gli utenti della zona (responsabile) o del comune (stazione).
+exports.onBroadcast = onDocumentCreated('broadcast/{id}', async (event) => {
+  const b = event.data.data();
+  let q = db.collection('users').where('role', '==', 'utente');
+  q = b.ambito === 'zona' ? q.where('zona', '==', b.zona) : q.where('comune', '==', b.comune);
+  const docs = (await q.get()).docs;
+  const title = b.ambito === 'zona' ? 'Avviso dal responsabile' : 'Avviso SIPOL';
+  return push(docs, title, breve(b.testo));
+});
+
 // ---------------------------------------------------------------- utenze
 
 function profiloPulito(p = {}) {

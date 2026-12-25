@@ -9,12 +9,13 @@ import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
+import { Broadcast } from '@shared/Broadcast.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { perData } from '@shared/stati.js';
 
-const MENU = { comunicazioni: 'Comunicazioni', responsabili: 'Responsabili', account: 'Account' };
+const MENU = { comunicazioni: 'Comunicazioni', comunica: 'Comunica', responsabili: 'Responsabili', account: 'Account' };
 const FILTRI = { da_prendere: 'Da prendere', in_carico: 'In carico', chiuse: 'Chiuse', tutte: 'Tutte' };
 
 const combacia = (c, filtro) => ({
@@ -91,6 +92,7 @@ function Pagine() {
   return (
     <Shell menu={MENU} page={page} onNavigate={vai}>
       {page === 'comunicazioni' && <Comunicazioni />}
+      {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
