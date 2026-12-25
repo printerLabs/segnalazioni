@@ -18,7 +18,7 @@ import { attivaPush } from '@shared/push.js';
 import { luogo, perData } from '@shared/stati.js';
 
 const MENU = [
-  { key: 'messaggi', label: 'Messaggi', Ico: House },
+  { key: 'messaggi', label: 'Home', Ico: House },
   { key: 'utenti', label: 'Utenti', Ico: Users },
   { key: 'comunica', label: 'Comunica', Ico: Send },
   { key: 'archivio', label: 'Archivio', Ico: Archive },
