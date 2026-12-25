@@ -23,7 +23,7 @@ const STATO_ICONA = {
 };
 const STATO_LABEL = {
   in_attesa: 'In attesa',
-  accettato: 'Accettazione',
+  accettato: 'Confermato',
   in_lavorazione: 'In lavorazione',
   rifiutato: 'Rifiutata',
   chiuso: 'Chiusa',
