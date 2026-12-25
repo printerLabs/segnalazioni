@@ -5,7 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
-import { Inbox, Users, Send, User } from '@shared/icons.jsx';
+import { Inbox, Users, Send, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
@@ -21,20 +21,20 @@ const MENU = [
   { key: 'messaggi', label: 'Messaggi', Ico: Inbox },
   { key: 'utenti', label: 'Utenti', Ico: Users },
   { key: 'comunica', label: 'Comunica', Ico: Send },
+  { key: 'archivio', label: 'Archivio', Ico: Archive },
   { key: 'account', label: 'Account', Ico: User },
 ];
 const FILTRI = {
-  da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione', trasmesse: 'Trasmesse',
-  rifiutate: 'Rifiutate', chiuse: 'Chiuse', tutte: 'Tutte',
+  tutte: 'Tutte (tranne chiuse)', da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione',
+  trasmesse: 'Trasmesse', rifiutate: 'Rifiutate',
 };
 
 const combacia = (c, filtro) => ({
+  tutte: true,
   da_valutare: c.stato === 'in_attesa',
   in_lavorazione: c.stato === 'in_lavorazione' && !c.trasmessaSipol,
   trasmesse: c.trasmessaSipol && c.stato !== 'chiuso',
   rifiutate: c.stato === 'rifiutato',
-  chiuse: c.stato === 'chiuso',
-  tutte: true,
 }[filtro]);
 
 function Messaggio({ c, priorita }) {
@@ -98,11 +98,11 @@ function Messaggio({ c, priorita }) {
     </>
   );
 
-  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} />;
+  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile />;
 }
 
 function Messaggi({ zona }) {
-  const [filtro, setFiltro] = useState('da_valutare');
+  const [filtro, setFiltro] = useState('tutte');
   const { voci } = useLista('priorita', null);
   const priorita = [...voci].sort((a, b) => (a.ordine ?? 9) - (b.ordine ?? 9));
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
@@ -112,12 +112,25 @@ function Messaggi({ zona }) {
     for (const c of docs) if (c.consegna === 'inviato') updateDoc(doc(db, 'comunicazioni', c.id), { consegna: 'recapitato', updatedAt: serverTimestamp() }).catch(() => {});
   }, [docs]);
 
-  const lista = docs.filter((c) => combacia(c, filtro)).sort(perData);
+  // Le chiuse non compaiono qui: stanno in Archivio.
+  const lista = docs.filter((c) => c.stato !== 'chiuso' && combacia(c, filtro)).sort(perData);
   return (
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} />)}
+    </>
+  );
+}
+
+// Archivio: segnalazioni chiuse della zona (sola consultazione).
+function Archivio({ zona }) {
+  const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
+  const lista = docs.filter((c) => c.stato === 'chiuso').sort(perData);
+  return (
+    <>
+      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere={false} espandibile />)}
     </>
   );
 }
@@ -133,6 +146,7 @@ function Pagine() {
       {page === 'messaggi' && zona && <Messaggi zona={zona} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'comunica' && zona && <Broadcast ambito="zona" />}
+      {page === 'archivio' && zona && <Archivio zona={zona} />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>

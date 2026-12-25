@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Allegati } from './ui.jsx';
 import { Autore } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
-import { StatoBadge, Consegna, MapPin } from './icons.jsx';
+import { StatoBadge, Consegna, MapPin, FileText, ChevronDown } from './icons.jsx';
 import { dataBreve, CLASSE_STATO } from './stati.js';
 
 function Prio({ p }) {
@@ -10,9 +10,62 @@ function Prio({ p }) {
   return <span className={`prio prio-${p.codice}`}>{p.codice} · {p.livello}</span>;
 }
 
-// Scheda di una segnalazione lato staff (responsabile / stazione): dati completi, azioni e chat.
-export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
+function Dettagli({ c }) {
+  return (
+    <>
+      {c.descrizioneStd && <p className="muted small" style={{ margin: '.2rem 0' }}>{c.descrizioneStd}</p>}
+      {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
+      {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
+      {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
+      <Autore uid={c.uid} />
+      <p className="testo">{c.testo}</p>
+      <Allegati items={c.allegati} />
+      {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
+      {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Chiusura:</strong> {c.chiusaNota}</p>}
+    </>
+  );
+}
+
+// Scheda di una segnalazione lato staff. Con `espandibile` usa il layout a card
+// apri/chiudi dell'app utente; altrimenti il layout classico.
+export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibile }) {
+  const [open, setOpen] = useState(false);
   const [chat, setChat] = useState(false);
+  const avvisoChiuso = mio === 'zona'
+    ? 'Apri la segnalazione (presa visione) per scrivere all\u2019utente.'
+    : 'Prendi in carico per scrivere all\u2019utente.';
+
+  if (espandibile) {
+    const toggle = () => { const n = !open; setOpen(n); if (n) onVisualizza?.(); };
+    return (
+      <article className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
+        <div className="ecard-head" role="button" tabIndex={0}
+          onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
+          <span className="ecard-ico"><FileText size={22} /></span>
+          <span className="ecard-tt">
+            <span className="d">{dataBreve(c.createdAt)}</span>
+            <span className="t">{c.evento}</span>
+            <span className="s">{c.testo}</span>
+            <span className="ecard-badges">
+              <Prio p={c.priorita} />
+              <Consegna consegna={c.consegna} />
+              <StatoBadge stato={c.stato} />
+            </span>
+          </span>
+          <span className="ecard-arrow"><ChevronDown size={20} /></span>
+        </div>
+        <div className="ecard-body">
+          <div className="ecard-inner">
+            <Dettagli c={c} />
+            {azioni}
+            <h3 style={{ marginTop: '1rem', fontSize: '.95rem' }}>Conversazione</h3>
+            <Chat comId={c.id} mio={mio} puoScrivere={puoScrivere} avvisoChiuso={avvisoChiuso} />
+          </div>
+        </div>
+      </article>
+    );
+  }
+
   const apriChat = () => { setChat((v) => !v); if (!chat) onVisualizza?.(); };
   return (
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
@@ -25,22 +78,11 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
         </span>
       </header>
       <strong>{c.evento}</strong>
-      {c.descrizioneStd && <p className="muted small" style={{ margin: '.2rem 0' }}>{c.descrizioneStd}</p>}
-      {c.targa && <div className="small"><strong>Targa:</strong> {c.targa}</div>}
-      {c.indirizzo && <div className="muted small"><MapPin size={13} /> {c.indirizzo}</div>}
-      {c.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${c.coordinate.lat},${c.coordinate.lng}`} target="_blank" rel="noreferrer">{c.coordinate.lat}, {c.coordinate.lng}</a></div>}
-      <Autore uid={c.uid} />
-      <p className="testo">{c.testo}</p>
-      <Allegati items={c.allegati} />
-      {c.stato === 'rifiutato' && c.motivoRifiuto && <p className="nota"><strong>Motivo del rifiuto:</strong> {c.motivoRifiuto}</p>}
-      {c.stato === 'chiuso' && c.chiusaNota && <p className="nota"><strong>Chiusura:</strong> {c.chiusaNota}</p>}
+      <Dettagli c={c} />
       {azioni}
       <div style={{ marginTop: '.6rem' }}>
         <button className="link" onClick={apriChat}>{chat ? 'Nascondi conversazione' : 'Conversazione'}</button>
-        {chat && (
-          <Chat comId={c.id} mio={mio} puoScrivere={puoScrivere}
-            avvisoChiuso={mio === 'zona' ? "Apri la segnalazione (presa visione) per scrivere all'utente." : "Prendi in carico per scrivere all'utente."} />
-        )}
+        {chat && <Chat comId={c.id} mio={mio} puoScrivere={puoScrivere} avvisoChiuso={avvisoChiuso} />}
       </div>
     </article>
   );
