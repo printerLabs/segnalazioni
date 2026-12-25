@@ -17,27 +17,24 @@ export {
 const STATO_ICONA = {
   in_attesa: Clock,
   accettato: Check,
-  trasmesso: Send,
   in_lavorazione: Settings,
   rifiutato: CircleX,
   chiuso: CircleCheck,
 };
 const STATO_LABEL = {
   in_attesa: 'In attesa',
-  accettato: 'Accettata',
-  trasmesso: 'Trasmessa',
+  accettato: 'Accettazione',
   in_lavorazione: 'In lavorazione',
   rifiutato: 'Rifiutata',
   chiuso: 'Chiusa',
 };
 
-// Stato effettivo mostrato: accettata dal responsabile, trasmessa a SIPOL, presa in carico.
+// Stato effettivo: in attesa, accettazione (accettata/trasmessa), in lavorazione (SIPOL), chiusa.
 function chiaveStato(stato, c) {
   if (!c) return stato;
   if (c.stato === 'chiuso') return 'chiuso';
   if (c.stato === 'rifiutato') return 'rifiutato';
   if (c.presaSipol) return 'in_lavorazione';
-  if (c.trasmessaSipol) return 'trasmesso';
   if (c.accettataZona) return 'accettato';
   return c.stato;
 }

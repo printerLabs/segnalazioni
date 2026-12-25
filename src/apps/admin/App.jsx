@@ -10,11 +10,12 @@ import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
-import { Users, List, Calendar, TriangleAlert, Phone, User, Trash2 } from '@shared/icons.jsx';
+import { Users, List, Calendar, TriangleAlert, Phone, User, Trash2, MessageSquare } from '@shared/icons.jsx';
 import { RUOLI, dataBreve } from '@shared/stati.js';
 import { Liste } from './Liste.jsx';
 import { Eventi } from './Eventi.jsx';
 import { Priorita } from './Priorita.jsx';
+import { Motivazioni } from './Motivazioni.jsx';
 import { NumeriUtili } from './NumeriUtili.jsx';
 
 const MENU = [
@@ -22,6 +23,7 @@ const MENU = [
   { key: 'liste', label: 'Liste', Ico: List },
   { key: 'eventi', label: 'Eventi', Ico: Calendar },
   { key: 'priorita', label: 'Priorità', Ico: TriangleAlert },
+  { key: 'motivazioni', label: 'Motivazioni', Ico: MessageSquare },
   { key: 'numeri', label: 'Numeri', Ico: Phone },
   { key: 'pulizia', label: 'Pulizia', Ico: Trash2 },
   { key: 'account', label: 'Account', Ico: User },
@@ -129,6 +131,7 @@ function Pagine() {
       {page === 'liste' && <Liste />}
       {page === 'eventi' && <Eventi />}
       {page === 'priorita' && <Priorita />}
+      {page === 'motivazioni' && <Motivazioni />}
       {page === 'numeri' && <NumeriUtili />}
       {page === 'pulizia' && <Pulizia />}
       {page === 'account' && <Account />}

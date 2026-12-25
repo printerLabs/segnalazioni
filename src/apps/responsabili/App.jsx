@@ -37,7 +37,7 @@ const combacia = (c, filtro) => ({
   rifiutate: c.stato === 'rifiutato',
 }[filtro]);
 
-function Messaggio({ c, priorita }) {
+function Messaggio({ c, priorita, motivazioni }) {
   const { user } = useAuth();
   const [rifiuto, setRifiuto] = useState(false);
   const [accetto, setAccetto] = useState(false);
@@ -74,7 +74,7 @@ function Messaggio({ c, priorita }) {
             </select>
           </Field>
           <div className="row">
-            <button className="btn">Conferma accettazione</button>
+            <button className="btn">Invia segnalazione</button>
             <button type="button" className="btn ghost" onClick={() => setAccetto(false)}>Annulla</button>
           </div>
         </form>
@@ -82,7 +82,10 @@ function Messaggio({ c, priorita }) {
       {c.stato === 'in_attesa' && rifiuto && (
         <form style={{ marginTop: '.6rem' }} onSubmit={rifiuta}>
           <Field label="Motivo del rifiuto (visibile all'utente)">
-            <input required maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+            <select required value={motivo} onChange={(e) => setMotivo(e.target.value)}>
+              <option value="">— seleziona —</option>
+              {motivazioni.map((m) => <option key={m.id} value={m.nome}>{m.nome}</option>)}
+            </select>
           </Field>
           <div className="row">
             <button className="btn danger">Conferma rifiuto</button>
@@ -105,6 +108,7 @@ function Messaggi({ zona }) {
   const [filtro, setFiltro] = useState('tutte');
   const { voci } = useLista('priorita', null);
   const priorita = [...voci].sort((a, b) => (a.ordine ?? 9) - (b.ordine ?? 9));
+  const motivazioni = useLista('motivazione', null).voci;
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
 
   // Consegna automatica: segna "recapitato" quando il responsabile riceve la segnalazione.
@@ -118,7 +122,7 @@ function Messaggi({ zona }) {
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} />)}
+      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} />)}
     </>
   );
 }
