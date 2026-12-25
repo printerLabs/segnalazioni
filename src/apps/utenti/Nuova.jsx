@@ -155,18 +155,18 @@ export function Nuova({ onDone }) {
       </div>
       <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
         <div style={{ flex: '1 1 120px' }}>
-          <Field label="Tipo">
+          <Field label="Tipologia di strada">
             <select value={f.tipoVia} onChange={set('tipoVia')}>
-              <option value="">— seleziona —</option>
+              <option value="">Seleziona tipologia</option>
               {viabilita.map((v) => <option key={v.id} value={v.nome}>{v.nome}</option>)}
             </select>
           </Field>
         </div>
         <div style={{ flex: '2 1 160px' }}>
-          <Field label="Nome"><input maxLength={120} placeholder="es. Giacomo Matteotti" value={f.viaNome} onChange={set('viaNome')} /></Field>
+          <Field label="Nome della strada"><input maxLength={120} placeholder="Es. Giacomo Matteotti" value={f.viaNome} onChange={set('viaNome')} /></Field>
         </div>
         <div style={{ flex: '0 1 90px' }}>
-          <Field label="Civico"><input maxLength={10} placeholder="es. 34" value={f.civico} onChange={set('civico')} /></Field>
+          <Field label="Numero civico"><input maxLength={10} placeholder="Es. 34 oppure 34/A" value={f.civico} onChange={set('civico')} /></Field>
         </div>
       </div>
       <div className="row" style={{ marginTop: '-.35rem', marginBottom: '.75rem' }}>
