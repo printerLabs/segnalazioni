@@ -63,7 +63,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
         <button className={page === 'avvisi' ? 'on' : ''} onClick={() => go('avvisi')}>
           <Bell size={22} />Avvisi{avvisi > 0 && <span className="navbadge">{avvisi > 99 ? '99+' : avvisi}</span>}
         </button>
-        <button className={`emg ${page === 'emergenza' ? 'on' : ''}`} onClick={() => go('emergenza')}><Siren size={22} />Emergenza</button>
+        <button className={page === 'emergenza' ? 'on' : ''} onClick={() => go('emergenza')}><Siren size={22} />Emergenza</button>
       </nav>
     </>
   );

@@ -191,3 +191,9 @@ body { min-height: 100vh; }
 .ecard-actions { display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; flex: none; }
 .archivia-btn { background: none; border: 0; padding: 0; color: var(--primary); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .ecard-badges { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+
+/* Sfondo card per stato: inviata azzurro, in lavorazione giallo, chiusa verde, rifiutata rosso */
+.ecard.st-attesa, .card.st-attesa { background: #e8f1fc; }
+.ecard.st-lav, .card.st-lav { background: #fff5d6; }
+.ecard.st-chiuso, .card.st-chiuso { background: #e3f5e8; }
+.ecard.st-rif, .card.st-rif { background: #fde8e8; }

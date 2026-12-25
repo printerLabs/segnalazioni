@@ -3,7 +3,7 @@ import { Allegati } from './ui.jsx';
 import { Autore } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
 import { StatoBadge, Consegna, MapPin } from './icons.jsx';
-import { dataBreve } from './stati.js';
+import { dataBreve, CLASSE_STATO } from './stati.js';
 
 function Prio({ p }) {
   if (!p) return null;
@@ -15,7 +15,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza }) {
   const [chat, setChat] = useState(false);
   const apriChat = () => { setChat((v) => !v); if (!chat) onVisualizza?.(); };
   return (
-    <article className="card">
+    <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
       <header className="card-head">
         <time>{dataBreve(c.createdAt)}</time>
         <span className="row" style={{ gap: '.4rem' }}>

@@ -14,6 +14,14 @@ export const STATO = {
   chiuso: 'Chiuso',
 };
 
+// Classe per lo sfondo della card in base allo stato.
+export const CLASSE_STATO = {
+  in_attesa: 'st-attesa',     // azzurro (inviata)
+  in_lavorazione: 'st-lav',   // giallo
+  rifiutato: 'st-rif',        // rosso chiaro
+  chiuso: 'st-chiuso',        // verde
+};
+
 export const RUOLI = {
   utente: 'Utente',
   responsabile: 'Responsabile',

@@ -6,7 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { Allegati, errore, toast } from '@shared/ui.jsx';
 import { Chat } from '@shared/Chat.jsx';
 import { StatoBadge, Consegna, ChevronDown, FileText, MapPin } from '@shared/icons.jsx';
-import { dataBreve, perData, CONSEGNA } from '@shared/stati.js';
+import { dataBreve, perData, CONSEGNA, CLASSE_STATO } from '@shared/stati.js';
 
 // Le segnalazioni dell'utente corrente.
 export function useMie() {
@@ -39,7 +39,7 @@ export function MiaCard({ c, archiviato }) {
   };
 
   return (
-    <article className={`ecard ${open ? 'open' : ''}`}>
+    <article className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
       <div className="ecard-head" role="button" tabIndex={0}
         onClick={() => setOpen((v) => !v)} onKeyDown={(e) => (e.key === 'Enter' ? setOpen((v) => !v) : null)}>
         <span className="ecard-ico"><FileText size={22} /></span>
