@@ -30,16 +30,14 @@ function Pagine() {
   // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app;
   // quando non c'è più pagina precedente, chiede conferma prima di chiudere.
   useEffect(() => {
-    window.history.replaceState({ page: 'home', comId: null, root: true }, '');
+    window.history.replaceState({ launch: true }, '');
+    window.history.pushState({ page: 'home', comId: null, root: true }, '');
     window.history.pushState({ page: 'home', comId: null }, '');
     const onPop = (e) => {
       const s = e.state;
-      if (!s || s.root) {
-        setPage('home'); setComId(null);
-        setChiediEsci(true);
-      } else {
-        setPage(s.page || 'home'); setComId(s.comId ?? null);
-      }
+      if (s && s.root) { setPage('home'); setComId(null); setChiediEsci(true); }
+      else if (!s || s.launch) { window.history.back(); }
+      else { setPage(s.page || 'home'); setComId(s.comId ?? null); }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
