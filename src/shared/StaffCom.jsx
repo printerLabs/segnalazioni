@@ -44,7 +44,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
           <span className="ecard-ico"><FileText size={22} /></span>
           <span className="ecard-tt">
             <span className="au"><AutoreNome uid={c.uid} /></span>
-            <span className="d">{dataBreve(c.createdAt)} · N. {c.numero ?? '—'}</span>
+            <span className="d">{dataBreve(c.createdAt)} · ID {c.codice || '…'}</span>
             <span className="t">{c.evento}</span>
             <span className="s">{c.testo}</span>
             <span className="ecard-badges una-riga">
@@ -72,7 +72,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
       <div className="autore small"><strong><AutoreNome uid={c.uid} /></strong></div>
       <header className="card-head">
-        <time>{dataBreve(c.createdAt)} · N. {c.numero ?? '—'}</time>
+        <time>{dataBreve(c.createdAt)} · ID {c.codice || '…'}</time>
         <span className="row" style={{ gap: '.4rem' }}>
           <Prio p={c.priorita} />
           <Consegna consegna={c.consegna} />

@@ -49,6 +49,22 @@ const avviso = (destUid, titolo, testo, comId) =>
     letto: false, createdAt: FieldValue.serverTimestamp(),
   });
 
+// Codice alfanumerico di 5 caratteri (senza simboli ambigui), univoco nel comune.
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const generaCodice = () => Array.from({ length: 5 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
+
+async function assegnaCodice(comId, comune) {
+  const cRef = db.doc(`contatori/${comune || '_senza_comune'}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(cRef);
+    const usati = new Set((snap.exists && snap.get('codici')) || []);
+    let code = generaCodice();
+    while (usati.has(code)) code = generaCodice();
+    tx.set(cRef, { codici: FieldValue.arrayUnion(code) }, { merge: true });
+    tx.update(db.doc(`comunicazioni/${comId}`), { codice: code });
+  });
+}
+
 // A ogni modifica di una segnalazione: notifiche/avvisi + copia pubblica al comune alla chiusura.
 exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) => {
   const before = event.data.before.exists ? event.data.before.data() : null;
@@ -60,8 +76,9 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   const autore = async () => db.doc(`users/${after.uid}`).get();
   const lavori = [];
 
-  // Nuova segnalazione -> responsabili della stessa zona.
+  // Nuova segnalazione -> codice univoco + responsabili della stessa zona.
   if (!before) {
+    if (!after.codice) lavori.push(assegnaCodice(id, after.comune));
     const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
     lavori.push(push(resp, 'Nuova segnalazione', breve(after.evento)));
   }
