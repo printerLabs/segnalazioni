@@ -25,13 +25,19 @@ function Pagine() {
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
-  // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app.
+  // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app;
+  // se non c'è, resta sulla home senza chiudere l'app.
   useEffect(() => {
-    window.history.replaceState({ page: 'home', comId: null }, '');
+    window.history.replaceState({ page: 'home', comId: null, root: true }, '');
+    window.history.pushState({ page: 'home', comId: null }, '');
     const onPop = (e) => {
-      const s = e.state || { page: 'home', comId: null };
-      setPage(s.page || 'home');
-      setComId(s.comId ?? null);
+      const s = e.state;
+      if (!s || s.root) {
+        setPage('home'); setComId(null);
+        window.history.pushState({ page: 'home', comId: null }, '');
+      } else {
+        setPage(s.page || 'home'); setComId(s.comId ?? null);
+      }
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
