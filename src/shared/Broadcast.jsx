@@ -4,7 +4,6 @@ import { db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { useQuery } from './hooks.js';
 import { Field, Stato, errore, toast } from './ui.jsx';
-import { GeoSelects } from './Geo.jsx';
 import { dataIt, perData } from './stati.js';
 import { Send, Trash2 } from './icons.jsx';
 
@@ -14,7 +13,6 @@ import { Send, Trash2 } from './icons.jsx';
 export function Broadcast({ ambito }) {
   const { user, profile } = useAuth();
   const [testo, setTesto] = useState('');
-  const [geo, setGeo] = useState({});
   const [busy, setBusy] = useState(false);
   const { docs, loading, error } = useQuery(
     () => query(collection(db, 'broadcast'), where('autoreUid', '==', user.uid)), [user.uid]
@@ -34,8 +32,8 @@ export function Broadcast({ ambito }) {
       if (!profile?.zona) { toast('Nessuna zona assegnata.'); return; }
       data = { ...data, zona: profile.zona, zonaNome: profile.zonaNome || '', comune: profile.comune || '', comuneNome: profile.comuneNome || '' };
     } else {
-      if (!geo.comune) { toast('Seleziona il comune.'); return; }
-      data = { ...data, comune: geo.comune, comuneNome: geo.comuneNome || '', zona: '', zonaNome: '' };
+      if (!profile?.comune) { toast('Nessun comune assegnato.'); return; }
+      data = { ...data, comune: profile.comune, comuneNome: profile.comuneNome || '', zona: '', zonaNome: '' };
     }
     setBusy(true);
     try { await addDoc(collection(db, 'broadcast'), data); setTesto(''); toast('Messaggio inviato.'); }
@@ -51,10 +49,9 @@ export function Broadcast({ ambito }) {
       <p className="muted small">
         {ambito === 'zona'
           ? 'Il messaggio arriva a tutti gli utenti della tua zona.'
-          : 'Il messaggio arriva a tutti gli utenti del comune scelto.'}
+          : 'Il messaggio arriva a tutti gli utenti del tuo comune.'}
       </p>
       <form className="card" onSubmit={invia}>
-        {ambito === 'comune' && <GeoSelects value={geo} onChange={setGeo} />}
         <Field label="Messaggio">
           <textarea rows={3} maxLength={1000} required value={testo} onChange={(e) => setTesto(e.target.value)} placeholder="scrivi l'avviso…" />
         </Field>
