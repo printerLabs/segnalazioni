@@ -224,3 +224,12 @@ body { min-height: 100vh; }
 /* Nome autore come prima riga della card */
 .ecard-tt .au { font-weight: 700; font-size: .9rem; color: #2b3442; }
 .ecard-tt .au:empty { display: none; }
+
+/* Gruppi colorati nel form segnalazione (auto / indirizzo) */
+.gruppo { border-radius: 12px; padding: .75rem; margin-bottom: .9rem; border: 1px solid #e6e9ee; }
+.gruppo-auto { background: #eef4ff; border-color: #d6e4fb; }
+.gruppo-indirizzo { background: #eefbf1; border-color: #d4efdc; }
+.gruppo-tit { text-align: center; font-weight: 700; margin: 0 0 .6rem; color: #2b3442; }
+.gruppo-check { display: flex; align-items: center; justify-content: center; gap: .5rem; cursor: pointer; }
+.gruppo-check input { width: 18px; height: 18px; }
+.gruppo .field input:disabled, .gruppo .field select:disabled { background: #eceff3; color: #9aa3af; cursor: not-allowed; }

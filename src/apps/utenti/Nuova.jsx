@@ -43,6 +43,7 @@ export function Nuova({ onDone }) {
   const { voci: eventi } = useLista('evento', null);
   const { voci: viabilita } = useLista('viabilita', null);
   const [f, setF] = useState({ eventoId: '', targa: '', colore: '', marca: '', modello: '', tipoVia: '', viaNome: '', civico: '', testo: '' });
+  const [segnalaAuto, setSegnalaAuto] = useState(false);
   const [coord, setCoord] = useState(null);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -87,10 +88,10 @@ export function Nuova({ onDone }) {
         codice: '',
         evento: evento?.nome || '',
         descrizioneStd: evento?.testo || '',
-        targa: f.targa.trim().toUpperCase(),
-        colore: f.colore.trim(),
-        marca: f.marca.trim(),
-        modello: f.modello.trim(),
+        targa: segnalaAuto ? f.targa.trim().toUpperCase() : '',
+        colore: segnalaAuto ? f.colore.trim() : '',
+        marca: segnalaAuto ? f.marca.trim() : '',
+        modello: segnalaAuto ? f.modello.trim() : '',
         tipoVia: f.tipoVia,
         viaNome: f.viaNome.trim(),
         civico: f.civico.trim(),
@@ -137,45 +138,53 @@ export function Nuova({ onDone }) {
           <textarea readOnly value={evento.testo} style={{ minHeight: '4rem', background: '#f2f4f7' }} />
         </Field>
       )}
-      <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 110px' }}>
-          <Field label="Targa (facoltativa)">
-            <input maxLength={15} placeholder="es. AB123CD" value={f.targa} onChange={(e) => setF({ ...f, targa: e.target.value.toUpperCase() })} />
-          </Field>
-        </div>
-        <div style={{ flex: '1 1 90px' }}>
-          <Field label="Colore"><input maxLength={20} value={f.colore} onChange={set('colore')} /></Field>
-        </div>
-        <div style={{ flex: '1 1 90px' }}>
-          <Field label="Marca"><input maxLength={30} value={f.marca} onChange={set('marca')} /></Field>
-        </div>
-        <div style={{ flex: '1 1 90px' }}>
-          <Field label="Modello"><input maxLength={30} value={f.modello} onChange={set('modello')} /></Field>
-        </div>
-      </div>
-      <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
-        <div style={{ flex: '1 1 120px' }}>
-          <Field label="Tipologia di strada">
-            <select value={f.tipoVia} onChange={set('tipoVia')}>
-              <option value="">Seleziona tipologia</option>
-              {viabilita.map((v) => <option key={v.id} value={v.nome}>{v.nome}</option>)}
-            </select>
-          </Field>
-        </div>
-        <div style={{ flex: '2 1 160px' }}>
-          <Field label="Nome della strada"><input maxLength={120} placeholder="Es. Giacomo Matteotti" value={f.viaNome} onChange={set('viaNome')} /></Field>
-        </div>
-        <div style={{ flex: '0 1 90px' }}>
-          <Field label="Numero civico"><input maxLength={10} placeholder="Es. 34 oppure 34/A" value={f.civico} onChange={set('civico')} /></Field>
+      <div className="gruppo gruppo-auto">
+        <label className="gruppo-tit gruppo-check">
+          <input type="checkbox" checked={segnalaAuto} onChange={(e) => setSegnalaAuto(e.target.checked)} /> Segnala auto
+        </label>
+        <div className="row" style={{ gap: '.5rem', alignItems: 'flex-start' }}>
+          <div style={{ flex: '1 1 110px' }}>
+            <Field label="Targa">
+              <input maxLength={15} placeholder="es. AB123CD" disabled={!segnalaAuto} value={f.targa} onChange={(e) => setF({ ...f, targa: e.target.value.toUpperCase() })} />
+            </Field>
+          </div>
+          <div style={{ flex: '1 1 90px' }}>
+            <Field label="Colore"><input maxLength={20} disabled={!segnalaAuto} value={f.colore} onChange={set('colore')} /></Field>
+          </div>
+          <div style={{ flex: '1 1 90px' }}>
+            <Field label="Marca"><input maxLength={30} disabled={!segnalaAuto} value={f.marca} onChange={set('marca')} /></Field>
+          </div>
+          <div style={{ flex: '1 1 90px' }}>
+            <Field label="Modello"><input maxLength={30} disabled={!segnalaAuto} value={f.modello} onChange={set('modello')} /></Field>
+          </div>
         </div>
       </div>
-      <div className="row" style={{ marginTop: '-.35rem', marginBottom: '.75rem' }}>
-        <button type="button" className="btn ghost small" onClick={tagPosizione}><MapPin size={15} /> Tag posizione</button>
+      <div className="gruppo gruppo-indirizzo">
+        <div className="gruppo-tit">Compilazione indirizzo</div>
+        <div className="row" style={{ gap: '.5rem', alignItems: 'flex-end' }}>
+          <div style={{ flex: '1 1 120px' }}>
+            <Field label="Tipologia di strada">
+              <select value={f.tipoVia} onChange={set('tipoVia')}>
+                <option value="">Seleziona tipologia</option>
+                {viabilita.map((v) => <option key={v.id} value={v.nome}>{v.nome}</option>)}
+              </select>
+            </Field>
+          </div>
+          <div style={{ flex: '2 1 160px' }}>
+            <Field label="Nome della strada"><input maxLength={120} placeholder="Es. Giacomo Matteotti" value={f.viaNome} onChange={set('viaNome')} /></Field>
+          </div>
+          <div style={{ flex: '0 1 90px' }}>
+            <Field label="Numero civico"><input maxLength={10} placeholder="Es. 34 oppure 34/A" value={f.civico} onChange={set('civico')} /></Field>
+          </div>
+          <div style={{ flex: '0 0 auto' }}>
+            <button type="button" className="btn ghost small" onClick={tagPosizione}><MapPin size={15} /> Posizione GPS</button>
+          </div>
+        </div>
         {coord && (
-          <span className="small">
+          <div className="small" style={{ marginTop: '.4rem' }}>
             <a href={`https://maps.google.com/?q=${coord.lat},${coord.lng}`} target="_blank" rel="noreferrer">{coord.lat}, {coord.lng}</a>
             {' '}<button type="button" className="icon" aria-label="Rimuovi posizione" onClick={() => setCoord(null)}><X size={14} /></button>
-          </span>
+          </div>
         )}
       </div>
       <Field label={`Breve descrizione (max ${MAX_DESC} caratteri)`}>
