@@ -3,14 +3,14 @@ import {
   ShieldCheck, Menu, House, Search, Plus, Bell, Siren, TriangleAlert, Landmark,
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Image, Video,
-  Archive, ArchiveRestore,
+  Archive, ArchiveRestore, Inbox, List, MessageSquare,
 } from 'lucide-react';
 
 export {
   ShieldCheck, Menu, House, Search, Plus, Bell, Siren, TriangleAlert, Landmark,
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Eye, Image, Video, Clock, Settings, Check, CheckCheck,
-  Archive, ArchiveRestore,
+  Archive, ArchiveRestore, Inbox, List, MessageSquare,
 };
 
 // Icona e classe-colore per lo stato di lavorazione.

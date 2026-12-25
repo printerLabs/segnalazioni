@@ -4,19 +4,27 @@ import { callFn, db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
-import { Shell } from '@shared/Shell.jsx';
+import { ShellStaff } from '@shared/ShellStaff.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
+import { Users, List, Calendar, TriangleAlert, Phone, User } from '@shared/icons.jsx';
 import { RUOLI } from '@shared/stati.js';
 import { Liste } from './Liste.jsx';
 import { Eventi } from './Eventi.jsx';
 import { Priorita } from './Priorita.jsx';
 import { NumeriUtili } from './NumeriUtili.jsx';
 
-const MENU = { utenze: 'Utenze', liste: 'Liste', eventi: 'Eventi', priorita: 'Priorità', numeri: 'Numeri utili', account: 'Account' };
+const MENU = [
+  { key: 'utenze', label: 'Utenze', Ico: Users },
+  { key: 'liste', label: 'Liste', Ico: List },
+  { key: 'eventi', label: 'Eventi', Ico: Calendar },
+  { key: 'priorita', label: 'Priorità', Ico: TriangleAlert },
+  { key: 'numeri', label: 'Numeri', Ico: Phone },
+  { key: 'account', label: 'Account', Ico: User },
+];
 const TUTTI_RUOLI = Object.keys(RUOLI);
 
 function Utenze() {
@@ -85,7 +93,7 @@ function Utenze() {
 function Pagine() {
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('utenze');
   return (
-    <Shell menu={MENU} page={page} onNavigate={vai}>
+    <ShellStaff menu={MENU} page={page} onNavigate={vai}>
       {page === 'utenze' && <Utenze />}
       {page === 'liste' && <Liste />}
       {page === 'eventi' && <Eventi />}
@@ -93,7 +101,7 @@ function Pagine() {
       {page === 'numeri' && <NumeriUtili />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
-    </Shell>
+    </ShellStaff>
   );
 }
 

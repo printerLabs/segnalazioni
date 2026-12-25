@@ -4,7 +4,8 @@ import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
-import { Shell } from '@shared/Shell.jsx';
+import { ShellStaff } from '@shared/ShellStaff.jsx';
+import { Inbox, Send, Users, User } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
@@ -15,7 +16,12 @@ import { attivaPush } from '@shared/push.js';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { perData } from '@shared/stati.js';
 
-const MENU = { comunicazioni: 'Comunicazioni', comunica: 'Comunica', responsabili: 'Responsabili', account: 'Account' };
+const MENU = [
+  { key: 'comunicazioni', label: 'Comunicazioni', Ico: Inbox },
+  { key: 'comunica', label: 'Comunica', Ico: Send },
+  { key: 'responsabili', label: 'Responsabili', Ico: Users },
+  { key: 'account', label: 'Account', Ico: User },
+];
 const FILTRI = { da_prendere: 'Da prendere', in_carico: 'In carico', chiuse: 'Chiuse', tutte: 'Tutte' };
 
 const combacia = (c, filtro) => ({
@@ -90,13 +96,13 @@ function Pagine() {
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('comunicazioni');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   return (
-    <Shell menu={MENU} page={page} onNavigate={vai}>
+    <ShellStaff menu={MENU} page={page} onNavigate={vai}>
       {page === 'comunicazioni' && <Comunicazioni />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
-    </Shell>
+    </ShellStaff>
   );
 }
 

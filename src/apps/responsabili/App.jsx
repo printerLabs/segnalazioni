@@ -4,7 +4,8 @@ import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
-import { Shell } from '@shared/Shell.jsx';
+import { ShellStaff } from '@shared/ShellStaff.jsx';
+import { Inbox, Users, Send, User } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
@@ -16,7 +17,12 @@ import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { attivaPush } from '@shared/push.js';
 import { luogo, perData } from '@shared/stati.js';
 
-const MENU = { messaggi: 'Messaggi', utenti: 'Utenti', comunica: 'Comunica', account: 'Account' };
+const MENU = [
+  { key: 'messaggi', label: 'Messaggi', Ico: Inbox },
+  { key: 'utenti', label: 'Utenti', Ico: Users },
+  { key: 'comunica', label: 'Comunica', Ico: Send },
+  { key: 'account', label: 'Account', Ico: User },
+];
 const FILTRI = {
   da_valutare: 'Da valutare', in_lavorazione: 'In lavorazione', trasmesse: 'Trasmesse',
   rifiutate: 'Rifiutate', chiuse: 'Chiuse', tutte: 'Tutte',
@@ -122,16 +128,14 @@ function Pagine() {
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
   return (
-    <Shell menu={MENU} page={page} onNavigate={vai}>
-      {page !== 'account' && (zona
-        ? <p className="muted small">Zona: <strong>{luogo(profile)}</strong></p>
-        : <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>)}
+    <ShellStaff menu={MENU} page={page} onNavigate={vai} sub={zona ? `Zona: ${luogo(profile)}` : null}>
+      {page !== 'account' && !zona && <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>}
       {page === 'messaggi' && zona && <Messaggi zona={zona} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'comunica' && zona && <Broadcast ambito="zona" />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
-    </Shell>
+    </ShellStaff>
   );
 }
 
