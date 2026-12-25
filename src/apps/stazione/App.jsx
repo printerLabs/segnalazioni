@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
+import { usePaginaStorica } from '@shared/nav.js';
 import { Account } from '@shared/Account.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
@@ -84,10 +85,10 @@ function Responsabili() {
 
 function Pagine() {
   const { user } = useAuth();
-  const [page, setPage] = useState('comunicazioni');
+  const [page, vai] = usePaginaStorica('comunicazioni');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   return (
-    <Shell menu={MENU} page={page} onNavigate={setPage}>
+    <Shell menu={MENU} page={page} onNavigate={vai}>
       {page === 'comunicazioni' && <Comunicazioni />}
       {page === 'responsabili' && <Responsabili />}
       {page === 'account' && <Account />}

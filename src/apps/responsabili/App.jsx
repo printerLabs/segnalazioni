@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
+import { usePaginaStorica } from '@shared/nav.js';
 import { Account } from '@shared/Account.jsx';
 import { useLista } from '@shared/Geo.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
@@ -115,11 +116,11 @@ function Messaggi({ zona }) {
 
 function Pagine() {
   const { user, profile } = useAuth();
-  const [page, setPage] = useState('messaggi');
+  const [page, vai] = usePaginaStorica('messaggi');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
   return (
-    <Shell menu={MENU} page={page} onNavigate={setPage}>
+    <Shell menu={MENU} page={page} onNavigate={vai}>
       {page !== 'account' && (zona
         ? <p className="muted small">Zona: <strong>{luogo(profile)}</strong></p>
         : <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>)}

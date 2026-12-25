@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
+import { usePaginaStorica } from '@shared/nav.js';
 import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
@@ -81,9 +82,9 @@ function Utenze() {
 }
 
 function Pagine() {
-  const [page, setPage] = useState('utenze');
+  const [page, vai] = usePaginaStorica('utenze');
   return (
-    <Shell menu={MENU} page={page} onNavigate={setPage}>
+    <Shell menu={MENU} page={page} onNavigate={vai}>
       {page === 'utenze' && <Utenze />}
       {page === 'liste' && <Liste />}
       {page === 'eventi' && <Eventi />}
