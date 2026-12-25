@@ -3,12 +3,14 @@ import {
   ShieldCheck, Menu, House, Search, Plus, Bell, Siren, TriangleAlert, Landmark,
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Image, Video,
+  Archive, ArchiveRestore,
 } from 'lucide-react';
 
 export {
   ShieldCheck, Menu, House, Search, Plus, Bell, Siren, TriangleAlert, Landmark,
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Eye, Image, Video, Clock, Settings, Check, CheckCheck,
+  Archive, ArchiveRestore,
 };
 
 // Icona e classe-colore per lo stato di lavorazione.
@@ -35,10 +37,10 @@ export function StatoBadge({ stato, size = 16 }) {
   );
 }
 
-// Spunte di consegna: Inviato (una), Recapitato (doppia), Visualizzato (occhio).
+// Spunte di consegna: Inviato (una spunta), Recapitato/Visualizzato (doppia; blu se visto).
 export function Consegna({ consegna, size = 15 }) {
   if (!consegna) return null;
-  const I = consegna === 'visualizzato' ? Eye : consegna === 'recapitato' ? CheckCheck : Check;
+  const I = consegna === 'inviato' ? Check : CheckCheck;
   const label = consegna === 'visualizzato' ? 'Visualizzato' : consegna === 'recapitato' ? 'Recapitato' : 'Inviato';
   return <span className={`consegna consegna-${consegna}`} title={label}><I size={size} /></span>;
 }

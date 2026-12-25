@@ -5,8 +5,8 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Allegati, errore, toast } from '@shared/ui.jsx';
 import { Chat } from '@shared/Chat.jsx';
-import { StatoBadge, Consegna, ChevronDown, FileText, MapPin } from '@shared/icons.jsx';
-import { dataBreve, perData, CONSEGNA, CLASSE_STATO } from '@shared/stati.js';
+import { StatoBadge, Consegna, ChevronDown, FileText, MapPin, Archive, ArchiveRestore } from '@shared/icons.jsx';
+import { dataBreve, perData, CLASSE_STATO } from '@shared/stati.js';
 
 // Le segnalazioni dell'utente corrente.
 export function useMie() {
@@ -48,14 +48,18 @@ export function MiaCard({ c, archiviato }) {
           <span className="t">{c.evento || 'Segnalazione'}</span>
           <span className="s">{c.testo}</span>
           <span className="ecard-badges">
+            <Consegna consegna={c.consegna} size={18} />
             <StatoBadge stato={c.stato} />
-            <span className="stato" style={{ background: '#f2f4f7', color: '#2b3442' }}>
-              <Consegna consegna={c.consegna} /> {CONSEGNA[c.consegna] || '—'}
-            </span>
           </span>
         </span>
         <span className="ecard-actions">
-          <button className="archivia-btn" onClick={archivia}>{archiviato ? 'Rimuovi' : 'Archivia'}</button>
+          {(archiviato || c.stato === 'chiuso') && (
+            <button className="archivia-btn" onClick={archivia}
+              title={archiviato ? 'Rimuovi dall\u2019archivio' : 'Archivia'}
+              aria-label={archiviato ? 'Rimuovi dall\u2019archivio' : 'Archivia'}>
+              {archiviato ? <ArchiveRestore size={20} /> : <Archive size={20} />}
+            </button>
+          )}
           <span className="ecard-arrow"><ChevronDown size={20} /></span>
         </span>
       </div>

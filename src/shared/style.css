@@ -197,3 +197,11 @@ body { min-height: 100vh; }
 .ecard.st-lav, .card.st-lav { background: #fff5d6; }
 .ecard.st-chiuso, .card.st-chiuso { background: #e3f5e8; }
 .ecard.st-rif, .card.st-rif { background: #fde8e8; }
+
+/* Spunta "visualizzato" in blu */
+.consegna-visualizzato { color: var(--primary); }
+
+/* Allineamento barra inferiore: colonne di pari larghezza, icone centrate */
+.bottomnav button { flex: 1 1 0; justify-content: center; }
+.bottomnav button svg { display: block; }
+.archivia-btn { display: inline-flex; align-items: center; }
