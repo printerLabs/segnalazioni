@@ -112,6 +112,7 @@ service cloud.firestore {
     // Messaggi broadcast: responsabile -> utenti della sua zona; stazione -> utenti di un comune.
     match /broadcast/{id} {
       allow read: if isAdmin() || isStazione()
+                  || (signedIn() && resource.data.autoreUid == request.auth.uid)
                   || (signedIn() && resource.data.ambito == 'comune' && resource.data.comune == mioComune())
                   || (signedIn() && resource.data.ambito == 'zona' && resource.data.zona == miaZona());
       allow create: if signedIn()
