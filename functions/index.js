@@ -49,9 +49,10 @@ const avviso = (destUid, titolo, testo, comId) =>
     letto: false, createdAt: FieldValue.serverTimestamp(),
   });
 
-// Codice utente: 4 cifre, univoco tra tutti gli utenti. Fisso: identifica l'utente
-// e quindi tutte le sue segnalazioni. Assegnato una sola volta e riusato.
-const genera4 = () => String(Math.floor(Math.random() * 10000)).padStart(4, '0');
+// Codice utente: 5 caratteri alfanumerici (senza simboli ambigui), univoco tra tutti
+// gli utenti. Fisso: identifica l'utente e quindi tutte le sue segnalazioni.
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const generaCodice = () => Array.from({ length: 5 }, () => ALFABETO[Math.floor(Math.random() * ALFABETO.length)]).join('');
 
 async function codiceUtente(uid) {
   const uRef = db.doc(`users/${uid}`);
@@ -61,8 +62,8 @@ async function codiceUtente(uid) {
     if (uSnap.exists && uSnap.get('codiceUtente')) return uSnap.get('codiceUtente');
     const rSnap = await tx.get(rRef);
     const usati = new Set((rSnap.exists && rSnap.get('codici')) || []);
-    let code = genera4();
-    while (usati.has(code)) code = genera4();
+    let code = generaCodice();
+    while (usati.has(code)) code = generaCodice();
     tx.set(rRef, { codici: FieldValue.arrayUnion(code) }, { merge: true });
     tx.set(uRef, { codiceUtente: code }, { merge: true });
     return code;
