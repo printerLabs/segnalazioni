@@ -6,7 +6,6 @@ import { useQuery } from '@shared/hooks.js';
 import { Allegati, errore, toast } from '@shared/ui.jsx';
 import { Chat } from '@shared/Chat.jsx';
 import { StatoBadge, Consegna, ChevronDown, FileText, MapPin, Archive, ArchiveRestore } from '@shared/icons.jsx';
-import { AutoreNome } from '@shared/Autore.jsx';
 import { dataBreve, perData, CLASSE_STATO } from '@shared/stati.js';
 
 // Le segnalazioni dell'utente corrente.
@@ -45,8 +44,7 @@ export function MiaCard({ c, archiviato }) {
         onClick={() => setOpen((v) => !v)} onKeyDown={(e) => (e.key === 'Enter' ? setOpen((v) => !v) : null)}>
         <span className="ecard-ico"><FileText size={22} /></span>
         <span className="ecard-tt">
-          <span className="au"><AutoreNome uid={c.uid} /></span>
-          <span className="d">{dataBreve(c.createdAt)} · ID: {c.id}</span>
+          <span className="d">{dataBreve(c.createdAt)} · N. {c.numero ?? '—'}</span>
           <span className="t">{c.evento || 'Segnalazione'}</span>
           <span className="s">{c.testo}</span>
           <span className="ecard-badges">

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { collection, doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
@@ -75,6 +75,10 @@ export function Nuova({ onDone }) {
     setBusy(true);
     try {
       const docRef = doc(collection(db, 'comunicazioni'));
+      // Numero progressivo per utente, a partire da 1.
+      const mie = await getDocs(query(collection(db, 'comunicazioni'), where('uid', '==', user.uid)));
+      let numero = 1;
+      mie.forEach((d) => { const n = d.data().numero; if (typeof n === 'number' && n >= numero) numero = n + 1; });
       const allegati = [];
       for (const [i, file] of files.entries()) {
         const r = ref(storage, `allegati/${docRef.id}/${i}-${file.name.replace(/[^\w.-]/g, '_')}`);
@@ -83,6 +87,7 @@ export function Nuova({ onDone }) {
       }
       await setDoc(docRef, {
         uid: user.uid,
+        numero,
         evento: evento?.nome || '',
         descrizioneStd: evento?.testo || '',
         targa: f.targa.trim().toUpperCase(),
