@@ -6,6 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
+import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { useLista } from '@shared/Geo.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
@@ -116,7 +117,7 @@ function Messaggi({ zona }) {
 
 function Pagine() {
   const { user, profile } = useAuth();
-  const [page, vai] = usePaginaStorica('messaggi');
+  const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('messaggi');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
   return (
@@ -127,6 +128,7 @@ function Pagine() {
       {page === 'messaggi' && zona && <Messaggi zona={zona} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'account' && <Account />}
+      <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </Shell>
   );
 }

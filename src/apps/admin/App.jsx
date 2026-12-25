@@ -6,6 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { Shell } from '@shared/Shell.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
+import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
@@ -82,7 +83,7 @@ function Utenze() {
 }
 
 function Pagine() {
-  const [page, vai] = usePaginaStorica('utenze');
+  const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('utenze');
   return (
     <Shell menu={MENU} page={page} onNavigate={vai}>
       {page === 'utenze' && <Utenze />}
@@ -91,6 +92,7 @@ function Pagine() {
       {page === 'priorita' && <Priorita />}
       {page === 'numeri' && <NumeriUtili />}
       {page === 'account' && <Account />}
+      <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </Shell>
   );
 }

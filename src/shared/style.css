@@ -205,3 +205,7 @@ body { min-height: 100vh; }
 .bottomnav button { flex: 1 1 0; justify-content: center; }
 .bottomnav button svg { display: block; }
 .archivia-btn { display: inline-flex; align-items: center; }
+
+/* Popup conferma uscita */
+.scrim.centro { display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+.dialog { background: #fff; border-radius: 14px; padding: 1.2rem; width: 100%; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }

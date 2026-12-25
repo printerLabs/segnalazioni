@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { GateUtenti } from './Gate.jsx';
 import { ShellU } from '@shared/ShellU.jsx';
+import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Home } from './Home.jsx';
 import { Cerca } from './Cerca.jsx';
@@ -22,11 +23,12 @@ function Pagine() {
   const { user } = useAuth();
   const [page, setPage] = useState('home');
   const [comId, setComId] = useState(null);
+  const [chiediEsci, setChiediEsci] = useState(false);
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
   // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app;
-  // se non c'è, resta sulla home senza chiudere l'app.
+  // quando non c'è più pagina precedente, chiede conferma prima di chiudere.
   useEffect(() => {
     window.history.replaceState({ page: 'home', comId: null, root: true }, '');
     window.history.pushState({ page: 'home', comId: null }, '');
@@ -34,7 +36,7 @@ function Pagine() {
       const s = e.state;
       if (!s || s.root) {
         setPage('home'); setComId(null);
-        window.history.pushState({ page: 'home', comId: null }, '');
+        setChiediEsci(true);
       } else {
         setPage(s.page || 'home'); setComId(s.comId ?? null);
       }
@@ -42,6 +44,9 @@ function Pagine() {
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
+
+  const resta = () => { setChiediEsci(false); window.history.pushState({ page: 'home', comId: null }, ''); };
+  const esci = () => { setChiediEsci(false); window.history.back(); };
 
   // Contatore avvisi non letti per la barra in basso.
   const avvisi = useQuery(() => query(collection(db, 'avvisi'), where('destUid', '==', user.uid), where('letto', '==', false)), [user.uid]);
@@ -66,6 +71,7 @@ function Pagine() {
       {page === 'impostazioni' && <Impostazioni />}
       {page === 'profilo' && <ProfiloUtente />}
       {page === 'dettaglio' && comId && <Dettaglio comId={comId} onBack={() => vai('home')} />}
+      <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellU>
   );
 }
