@@ -149,11 +149,11 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
 
       <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>
         <div className="gruppo-tit" style={{ marginBottom: '.4rem' }}>Identità visibile nella piattaforma</div>
-        <label className="idscelta"><input type="radio" name="identita" checked={identita === 'nome'} onChange={() => setIdentita('nome')} /> Nome e cognome <span className="muted small">({profile?.nome} {profile?.cognome})</span></label>
+        <label className={`idscelta${identita === 'nome' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'nome'} onChange={() => setIdentita('nome')} /> Nome e cognome <span className="muted small">({profile?.nome} {profile?.cognome})</span></label>
         {/* Nickname disattivato per ora
-        <label className="idscelta"><input type="radio" name="identita" checked={identita === 'nickname'} onChange={() => setIdentita('nickname')} /> Nickname <span className="muted small">({nickname.trim() || '—'})</span></label>
+        <label className={`idscelta${identita === 'nickname' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'nickname'} onChange={() => setIdentita('nickname')} /> Nickname <span className="muted small">({nickname.trim() || '—'})</span></label>
         */}
-        <label className="idscelta"><input type="radio" name="identita" checked={identita === 'id'} onChange={() => setIdentita('id')} /> ID utente <span className="muted small">(#{idPub})</span></label>
+        <label className={`idscelta${identita === 'id' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'id'} onChange={() => setIdentita('id')} /> ID utente <span className="muted small">(#{idPub})</span></label>
       </fieldset>
 
       <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>
