@@ -16,10 +16,12 @@ function numeroWa(tel) {
 }
 
 // Compone l'invito dal modello globale (admin), sostituendo i segnaposto.
-function componiInvito(modello, nome, coordinatore) {
+function componiInvito(modello, u, coordinatore) {
   return (modello || INVITO_DEFAULT)
-    .split('{nome}').join(String(nome || '').trim())
+    .split('{nome}').join(String(u?.nome || '').trim())
     .split('{coordinatore}').join(coordinatore || 'il coordinatore')
+    .split('{comune}').join(u?.comuneNome || '')
+    .split('{zona}').join(u?.zonaNome || u?.zona || '')
     .split('{app}').join(APP_NOME)
     .split('{link}').join(APP_USER_URL);
 }
@@ -89,8 +91,8 @@ function Riga({ u, coordinatore, modello }) {
       <td>{u.telefono}</td>
       <td>{u.deviceId ? 'Collegato' : 'Libero'}</td>
       <td className="row">
-        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u.nome, coordinatore))}>WhatsApp</button>
-        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, componiInvito(modello, u.nome, coordinatore))}>SMS</button>
+        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>WhatsApp</button>
+        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, componiInvito(modello, u, coordinatore))}>SMS</button>
         <button className="btn small ghost" disabled={busy} onClick={cambiaNumero}>Cambia numero</button>
         <button className="btn small ghost" disabled={busy || !u.deviceId}
           onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>

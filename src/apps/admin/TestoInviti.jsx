@@ -31,7 +31,7 @@ export function TestoInviti() {
     <section className="card" style={{ maxWidth: 640 }}>
       <h2>Testo inviti SMS / WhatsApp</h2>
       <p className="muted small">Messaggio precompilato quando il coordinatore invita un utente. Segnaposto disponibili:
-        {' '}<code>{'{nome}'}</code> <code>{'{coordinatore}'}</code> <code>{'{app}'}</code> <code>{'{link}'}</code>.</p>
+        {' '}<code>{'{nome}'}</code> <code>{'{coordinatore}'}</code> <code>{'{comune}'}</code> <code>{'{zona}'}</code> <code>{'{app}'}</code> <code>{'{link}'}</code>.</p>
       <form onSubmit={salva}>
         <Field label="Testo invito">
           <textarea rows={6} value={testo} onChange={(e) => setTesto(e.target.value)} />
