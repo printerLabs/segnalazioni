@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './firebase.js';
 import { useAuth } from './auth.jsx';
-import { Menu, User, X } from './icons.jsx';
+import { Menu, User, X, ShieldPeople } from './icons.jsx';
 
 const inizialeCognome = (p) => (p?.cognome ? ` ${p.cognome[0].toUpperCase()}.` : '');
 
@@ -24,7 +24,7 @@ export function ShellStaff({ menu, page, onNavigate, children, sub }) {
         <div className="u-top">
           <button className="burger" aria-label="Apri menu" onClick={() => setOpen(true)}><span style={{ fontSize: '1.4rem', lineHeight: 1 }}>☰</span></button>
           <span className="u-greet">Ciao, {profile?.nome || user?.email || 'operatore'}{inizialeCognome(profile)}</span>
-          <button className="inst" aria-label="Account" title="Account" onClick={() => go('account')}><User size={24} /></button>
+          <button className="inst" aria-label="Account" title="Account" onClick={() => go('account')}><ShieldPeople size={24} /></button>
         </div>
         {sub && <div className="u-sub"><span>{sub}</span></div>}
       </div>
