@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './auth.jsx';
 import { attivaPush } from './push.js';
 import { errore, toast } from './ui.jsx';
-import { MapPin, Bell, Check, TriangleAlert, X, RefreshCw } from './icons.jsx';
+import { MapPin, Bell, Check, TriangleAlert, X, RefreshCw, Download } from './icons.jsx';
 
 // Stato dei permessi del dispositivo (posizione + notifiche).
 export function usePermessi() {
@@ -108,38 +108,109 @@ export function AvvisoPermessi({ onApri }) {
   );
 }
 
-// Banner per installare la webapp (PWA) quando si apre da browser, non già installata.
+// --- Installazione PWA: cattura l'evento una sola volta a livello di modulo,
+// così è disponibile anche se arriva prima del montaggio dei componenti. ---
+let promptInstalla = null;
+const subInstalla = new Set();
+function notificaInstalla() { for (const f of subInstalla) f(); }
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); promptInstalla = e; notificaInstalla(); });
+  window.addEventListener('appinstalled', () => { promptInstalla = null; notificaInstalla(); });
+}
+function usePromptInstalla() {
+  const [, forza] = useState(0);
+  useEffect(() => { const f = () => forza((n) => n + 1); subInstalla.add(f); return () => subInstalla.delete(f); }, []);
+  return promptInstalla;
+}
+async function lanciaInstalla() {
+  if (!promptInstalla) return false;
+  promptInstalla.prompt();
+  const r = await promptInstalla.userChoice;
+  promptInstalla = null; notificaInstalla();
+  return r.outcome === 'accepted';
+}
+
+export function appInstallata() {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function piattaforma() {
+  const ua = navigator.userAgent || '';
+  const ios = /iphone|ipad|ipod/i.test(ua) || (/\bMac\b/.test(ua) && navigator.maxTouchPoints > 1);
+  const iosSafari = ios && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+  return { ios, iosSafari, iosAltro: ios && !iosSafari, android: /android/i.test(ua) };
+}
+
+// Modale con procedura guidata di installazione, adattata alla piattaforma.
+export function GuidaInstalla({ onClose }) {
+  const evt = usePromptInstalla();
+  const p = piattaforma();
+  const installa = async () => { const ok = await lanciaInstalla(); if (ok) onClose(); };
+  return (
+    <div className="modal" role="dialog" aria-modal="true">
+      <div className="card" style={{ maxWidth: 420 }}>
+        <h2>Installa l’app</h2>
+        {evt && (
+          <>
+            <p className="small">Tocca <strong>Installa</strong> e conferma: l’app verrà aggiunta alla schermata principale.</p>
+            <button className="btn" onClick={installa}><Download size={16} /> Installa ora</button>
+          </>
+        )}
+        {!evt && p.iosSafari && (
+          <ol className="guida">
+            <li>Tocca l’icona <strong>Condividi</strong> (quadrato con freccia verso l’alto) nella barra di Safari.</li>
+            <li>Scorri e scegli <strong>Aggiungi a schermata Home</strong>.</li>
+            <li>Conferma con <strong>Aggiungi</strong>.</li>
+          </ol>
+        )}
+        {!evt && p.iosAltro && (
+          <p className="small">Per installare l’app su iPhone/iPad apri questo indirizzo con <strong>Safari</strong>, poi usa <strong>Condividi → Aggiungi a schermata Home</strong>.</p>
+        )}
+        {!evt && !p.ios && (
+          <ol className="guida">
+            <li>Apri il <strong>menu</strong> del browser (⋮ in alto a destra).</li>
+            <li>Scegli <strong>Installa app</strong> oppure <strong>Aggiungi a schermata Home</strong>.</li>
+            <li>Conferma l’installazione.</li>
+          </ol>
+        )}
+        <div className="row" style={{ marginTop: '.8rem' }}>
+          <button type="button" className="btn ghost" onClick={onClose}>Chiudi</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Banner per installare la webapp quando si apre da browser, non già installata.
+// All'apertura mostra una volta la procedura guidata.
 export function InstallaBanner() {
-  const [evt, setEvt] = useState(null);
-  const [ios, setIos] = useState(false);
-  const [chiuso, setChiuso] = useState(false);
+  const evt = usePromptInstalla();
+  const [chiuso, setChiuso] = useState(appInstallata());
+  const [guida, setGuida] = useState(false);
 
   useEffect(() => {
-    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone;
-    if (standalone) { setChiuso(true); return; }
-    const h = (e) => { e.preventDefault(); setEvt(e); };
-    window.addEventListener('beforeinstallprompt', h);
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) setIos(true);
-    return () => window.removeEventListener('beforeinstallprompt', h);
+    if (appInstallata()) { setChiuso(true); return; }
+    // Prima apertura da browser: mostra la guida una volta per dispositivo.
+    try {
+      if (!localStorage.getItem('guidaInstallaVista')) {
+        localStorage.setItem('guidaInstallaVista', '1');
+        setGuida(true);
+      }
+    } catch { /* storage non disponibile */ }
   }, []);
 
-  if (chiuso || (!evt && !ios)) return null;
-  const installa = async () => {
-    if (!evt) return;
-    evt.prompt();
-    await evt.userChoice;
-    setEvt(null); setChiuso(true);
-  };
-
+  if (chiuso) return null;
   return (
-    <div className="installa-banner">
-      <span>
-        {ios
-          ? 'Installa l\u2019app: tocca Condividi e poi “Aggiungi a schermata Home”.'
-          : 'Installa la webapp per un accesso più rapido.'}
-      </span>
-      {!ios && <button type="button" className="btn small" onClick={installa}>Installa</button>}
-      <button type="button" className="icon" aria-label="Chiudi" onClick={() => setChiuso(true)}><X size={16} /></button>
-    </div>
+    <>
+      <div className="installa-banner">
+        <span>Installa la webapp per aprirla come un’app e ricevere le notifiche.</span>
+        {evt
+          ? <button type="button" className="btn small" onClick={async () => { const ok = await lanciaInstalla(); if (ok) setChiuso(true); }}>Installa</button>
+          : <button type="button" className="btn small" onClick={() => setGuida(true)}>Come installare</button>}
+        <button type="button" className="icon" aria-label="Chiudi" onClick={() => setChiuso(true)}><X size={16} /></button>
+      </div>
+      {guida && <GuidaInstalla onClose={() => setGuida(false)} />}
+    </>
   );
 }
