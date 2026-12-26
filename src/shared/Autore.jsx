@@ -35,8 +35,19 @@ export function Autore({ uid }) {
 }
 
 // Identità scelta dall'utente (nome e cognome, nickname o ID).
-export function AutoreNome({ uid }) {
+// Con `staff`: se l'identità è ID o nickname, un tap rivela nome e cognome.
+export function AutoreNome({ uid, staff }) {
   const u = useAutore(uid);
+  const [mostra, setMostra] = useState(false);
   if (!u) return null;
-  return <>{etichettaIdentita(u, uid)}</>;
+  const et = etichettaIdentita(u, uid);
+  const nc = `${u.nome || ''} ${u.cognome || ''}`.trim();
+  if (!staff || !nc || nc === et) return <>{et}</>;
+  const toggle = (e) => { e.stopPropagation(); setMostra((v) => !v); };
+  return (
+    <span className="rivela" role="button" tabIndex={0} title={nc}
+      onClick={toggle} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggle(e); }}>
+      {mostra ? `${et} · ${nc}` : et}
+    </span>
+  );
 }

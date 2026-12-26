@@ -44,7 +44,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
           onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
           <span className="ecard-ico"><FileText size={22} /></span>
           <span className="ecard-tt">
-            <span className="au"><AutoreNome uid={c.uid} /></span>
+            <span className="au"><AutoreNome uid={c.uid} staff /></span>
             <span className="d">{dataBreve(c.createdAt)} · id: {c.numero ?? '…'}</span>
             <span className="t">{c.evento}</span>
             <span className="s">{c.testo}</span>
@@ -71,7 +71,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   const apriChat = () => { setChat((v) => !v); if (!chat) onVisualizza?.(); };
   return (
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
-      <div className="autore small"><strong><AutoreNome uid={c.uid} /></strong></div>
+      <div className="autore small"><strong><AutoreNome uid={c.uid} staff /></strong></div>
       <header className="card-head">
         <time>{dataBreve(c.createdAt)} · id: {c.numero ?? '…'}</time>
         <span className="row" style={{ gap: '.4rem' }}>

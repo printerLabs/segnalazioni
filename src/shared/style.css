@@ -258,3 +258,6 @@ body { min-height: 100vh; }
 .pallino.verde { background: #1a7f37; }
 .legenda-stati { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .3rem 0 .7rem; }
 .legenda-stati span { display: inline-flex; align-items: center; gap: .3rem; }
+
+/* ID autore rivelabile (staff): tap mostra nome e cognome */
+.rivela { text-decoration: underline dotted; cursor: pointer; }
