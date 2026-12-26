@@ -2,9 +2,10 @@ import { collection, query, where } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { Stato } from '@shared/ui.jsx';
+import { Allegati, Stato } from '@shared/ui.jsx';
 import { STAZIONE_NOME } from '@shared/branding.js';
 import { dataIt } from '@shared/stati.js';
+import { MapPin } from '@shared/icons.jsx';
 
 // Comunicazioni per l'utente: interventi chiusi nel comune, avvisi broadcast
 // della stazione (comune) e del responsabile (zona).
@@ -22,8 +23,8 @@ export function Comunicazioni() {
 
   const voci = [
     ...chiusi.docs.map((c) => ({ id: c.id, tipo: 'intervento', titolo: c.evento, testo: c.testo, nota: c.chiusaNota, fonte: STAZIONE_NOME, createdAt: c.createdAt })),
-    ...bComune.docs.map((b) => ({ id: b.id, tipo: 'avviso', titolo: `Avviso ${STAZIONE_NOME}`, testo: b.testo, fonte: STAZIONE_NOME, createdAt: b.createdAt })),
-    ...bZona.docs.map((b) => ({ id: b.id, tipo: 'avviso', titolo: 'Avviso del responsabile', testo: b.testo, fonte: b.autoreNome || 'Responsabile', createdAt: b.createdAt })),
+    ...bComune.docs.map((b) => ({ id: b.id, tipo: 'avviso', titolo: `Avviso ${STAZIONE_NOME}`, testo: b.testo, fonte: STAZIONE_NOME, createdAt: b.createdAt, allegati: b.allegati, coordinate: b.coordinate })),
+    ...bZona.docs.map((b) => ({ id: b.id, tipo: 'avviso', titolo: 'Avviso del responsabile', testo: b.testo, fonte: b.autoreNome || 'Responsabile', createdAt: b.createdAt, allegati: b.allegati, coordinate: b.coordinate })),
   ].sort((a, b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0));
 
   return (
@@ -36,6 +37,8 @@ export function Comunicazioni() {
           <header className="card-head"><time>{dataIt(v.createdAt)}</time></header>
           <strong>{v.titolo}</strong>
           <p className="testo" style={{ margin: '.35rem 0 0' }}>{v.testo}</p>
+          {v.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${v.coordinate.lat},${v.coordinate.lng}`} target="_blank" rel="noreferrer">{v.coordinate.lat}, {v.coordinate.lng}</a></div>}
+          <Allegati items={v.allegati} />
           {v.nota && <p className="nota"><strong>{v.fonte}:</strong> {v.nota}</p>}
         </article>
       ))}
