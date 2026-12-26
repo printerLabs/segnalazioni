@@ -69,6 +69,22 @@ export const perDataAsc = (a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.create
 // ID pubblico breve dell'utente (derivato dall'uid).
 export const idPubblico = (uid) => (uid || '').slice(0, 6).toUpperCase();
 
+// Giorni dall'ultimo accesso (null se mai).
+export const giorniDaAccesso = (u) => {
+  const ms = u?.ultimoAccesso?.toMillis?.();
+  return ms ? Math.floor((Date.now() - ms) / 86400000) : null;
+};
+
+// Probabile disinstallazione / utente inattivo: era attivo (ha effettuato accesso),
+// non ha più token di notifica validi e non accede da oltre `giorni` (o mai).
+export const probabileDisinstallazione = (u, giorni = 30) => {
+  if (!u?.deviceId || !u?.completato) return false;
+  const senzaToken = !(u.fcmTokens && u.fcmTokens.length);
+  const g = giorniDaAccesso(u);
+  const inattivo = g == null || g >= giorni;
+  return senzaToken && inattivo;
+};
+
 // Etichetta identità scelta dall'utente: nome e cognome, nickname o ID.
 export const etichettaIdentita = (u, uid) => {
   if (!u) return '';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { callFn } from './firebase.js';
 import { GeoSelects } from './Geo.jsx';
 import { Field, errore, toast } from './ui.jsx';
-import { geoDi, luogo, RUOLI } from './stati.js';
+import { geoDi, luogo, RUOLI, giorniDaAccesso, probabileDisinstallazione } from './stati.js';
 
 // Form di creazione/modifica utenza. Passa dalle Cloud Functions: solo l'Admin SDK puo' creare account altrui.
 export function UtenzaForm({ utenza, ruoli, onClose }) {
@@ -79,7 +79,13 @@ export function UtenzeTable({ utenze, azioni }) {
         <tbody>
           {utenze.map((u) => (
             <tr key={u.id} className={u.disabled ? 'off' : ''}>
-              <td>{u.cognome} {u.nome}{u.eta ? ` (${u.eta})` : ''}</td>
+              <td>
+                {u.cognome} {u.nome}{u.eta ? ` (${u.eta})` : ''}
+                {probabileDisinstallazione(u) && <span className="chip-inattivo" style={{ marginLeft: '.4rem' }} title="Nessuna notifica attiva e inattivo da oltre 30 giorni">probabile disinstallazione</span>}
+                {(u.role || 'utente') === 'utente' && (
+                  <div className="muted small">{giorniDaAccesso(u) != null ? `ultimo accesso ${giorniDaAccesso(u)}g fa` : 'nessun accesso registrato'}</div>
+                )}
+              </td>
               <td>{u.email}</td>
               <td>{u.telefono}</td>
               <td>{RUOLI[u.role] || u.role}{u.disabled ? ' · disabilitata' : ''}</td>

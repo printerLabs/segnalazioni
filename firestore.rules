@@ -13,7 +13,7 @@ service cloud.firestore {
 
     function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens']; }
     // L'utente completa solo questi campi; il resto lo imposta il responsabile.
-    function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens', 'nickname', 'identita']; }
+    function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens', 'nickname', 'identita', 'ultimoAccesso']; }
 
     // Impostazioni globali (es. testo inviti SMS/WhatsApp): lettura a tutti gli autenticati, scrittura admin.
     match /config/{id} {

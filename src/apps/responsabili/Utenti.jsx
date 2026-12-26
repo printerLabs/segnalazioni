@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
+import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
 
 // Numero in formato internazionale senza '+' per wa.me.
 function numeroWa(tel) {
@@ -99,7 +100,10 @@ function Riga({ u, coordinatore, modello }) {
       <div className="ucard-top">
         <span className={`pallino ${s.c}`} title={s.t} aria-label={s.t} />
         <strong>{u.cognome} {u.nome}</strong>
-        <span className="muted small">{u.telefono} · {u.deviceId ? 'Collegato' : 'Libero'}</span>
+        {probabileDisinstallazione(u) && <span className="chip-inattivo" title="Nessuna notifica attiva e inattivo da oltre 30 giorni">probabile disinstallazione</span>}
+        <span className="muted small">{u.telefono} · {u.deviceId ? 'Collegato' : 'Libero'}
+          {giorniDaAccesso(u) != null ? ` · ultimo accesso ${giorniDaAccesso(u)}g fa` : (u.deviceId ? ' · accesso non registrato' : '')}
+        </span>
       </div>
       <div className="ucard-azioni">
         <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>WhatsApp</button>

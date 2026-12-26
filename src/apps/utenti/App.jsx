@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, doc, query, serverTimestamp, updateDoc, where } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
@@ -26,6 +26,9 @@ function Pagine() {
   const [chiediEsci, setChiediEsci] = useState(false);
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
+
+  // Registra l'ultimo accesso (per rilevare utenti inattivi / probabile disinstallazione).
+  useEffect(() => { updateDoc(doc(db, 'users', user.uid), { ultimoAccesso: serverTimestamp() }).catch(() => {}); }, [user.uid]);
 
   // Tasto "indietro" di sistema: torna alla pagina precedente dentro l'app;
   // quando non c'è più pagina precedente, chiede conferma prima di chiudere.
