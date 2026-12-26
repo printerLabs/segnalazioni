@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { deleteDoc, doc, getDoc, runTransaction, updateDoc } from 'firebase/firestore';
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
-import { attivaPush } from '@shared/push.js';
 import { Field, errore, toast } from '@shared/ui.jsx';
-import { MapPin, Bell, Check } from '@shared/icons.jsx';
+import { PermessiControlli } from '@shared/permessi.jsx';
 import { luogo, idPubblico } from '@shared/stati.js';
 
 const slugNick = (s) => s.trim().toLowerCase();
@@ -30,41 +29,10 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
   const [nickname, setNickname] = useState(profile?.nickname || '');
   const [identita, setIdentita] = useState(profile?.identita === 'id' ? 'id' : 'nome');
   const idPub = idPubblico(user.uid);
-  const [permGps, setPermGps] = useState('unknown');
-  const [permNotif, setPermNotif] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
   const [file, setFile] = useState(null);
   const [anteprima, setAnteprima] = useState(profile?.avatar || '');
   const [busy, setBusy] = useState(false);
   const input = useRef();
-
-  // Stato permesso posizione (dove supportato).
-  useEffect(() => {
-    let st;
-    if (navigator.permissions?.query) {
-      navigator.permissions.query({ name: 'geolocation' })
-        .then((s) => { st = s; setPermGps(s.state); s.onchange = () => setPermGps(s.state); })
-        .catch(() => setPermGps('unknown'));
-    }
-    return () => { if (st) st.onchange = null; };
-  }, []);
-
-  const chiediGps = () => {
-    if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo.');
-    toast('Richiesta posizione…');
-    navigator.geolocation.getCurrentPosition(
-      () => { setPermGps('granted'); toast('Posizione autorizzata.'); },
-      (err) => { setPermGps(err.code === 1 ? 'denied' : 'prompt'); toast('Permesso posizione negato.'); },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  };
-
-  const chiediNotif = async () => {
-    try {
-      const r = await attivaPush(user.uid, true);
-      setPermNotif(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
-      toast(r === 'granted' ? 'Notifiche attive.' : r === 'non-supportato' ? 'Notifiche non supportate su questo browser.' : 'Permesso notifiche negato.');
-    } catch (err) { errore(err); }
-  };
 
   const scegli = (e) => {
     const f = e.target.files[0];
@@ -156,20 +124,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
         <label className={`idscelta${identita === 'id' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'id'} onChange={() => setIdentita('id')} /> ID utente <span className="muted small">(#{idPub})</span></label>
       </fieldset>
 
-      <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>
-        <div className="gruppo-tit" style={{ marginBottom: '.4rem' }}>Permessi</div>
-        <div className="row" style={{ alignItems: 'center', gap: '.6rem' }}>
-          <button type="button" className="btn ghost small" disabled={permGps === 'granted'} onClick={chiediGps}><MapPin size={15} /> Posizione GPS</button>
-          {permGps === 'granted' && <span className="perm-ok"><Check size={16} /> Ok</span>}
-          {permGps === 'denied' && <span className="small" style={{ color: '#b71c1c' }}>Negato: abilita dalle impostazioni</span>}
-        </div>
-        <div className="row" style={{ alignItems: 'center', gap: '.6rem', marginTop: '.5rem' }}>
-          <button type="button" className="btn ghost small" disabled={permNotif === 'granted' || permNotif === 'unsupported'} onClick={chiediNotif}><Bell size={15} /> Notifiche app</button>
-          {permNotif === 'granted' && <span className="perm-ok"><Check size={16} /> Ok</span>}
-          {permNotif === 'denied' && <span className="small" style={{ color: '#b71c1c' }}>Negato: abilita dalle impostazioni</span>}
-          {permNotif === 'unsupported' && <span className="small muted">Non supportate</span>}
-        </div>
-      </fieldset>
+      <PermessiControlli />
 
       <div className="row">
         <button className="btn" disabled={busy}>Salva</button>

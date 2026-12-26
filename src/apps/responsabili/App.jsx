@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
+import { AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
 import { House, Users, Send, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
@@ -96,7 +97,7 @@ function Messaggio({ c, priorita, motivazioni }) {
   return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile />;
 }
 
-function Messaggi({ zona }) {
+function Messaggi({ zona, onApriPermessi }) {
   const [filtro, setFiltro] = useState('tutte');
   const { voci } = useLista('priorita', null);
   const priorita = [...voci].sort((a, b) => (a.ordine ?? 9) - (b.ordine ?? 9));
@@ -112,6 +113,8 @@ function Messaggi({ zona }) {
   const lista = docs.filter((c) => c.stato !== 'chiuso' && combacia(c, filtro)).sort(perData);
   return (
     <>
+      <InstallaBanner />
+      <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} />)}
@@ -139,7 +142,7 @@ function Pagine() {
   return (
     <ShellStaff menu={MENU} page={page} onNavigate={vai} sub={zona ? `Zona: ${luogo(profile)}` : null}>
       {page !== 'account' && !zona && <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>}
-      {page === 'messaggi' && zona && <Messaggi zona={zona} />}
+      {page === 'messaggi' && zona && <Messaggi zona={zona} onApriPermessi={() => vai('account')} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'comunica' && zona && <Broadcast ambito="zona" />}
       {page === 'archivio' && zona && <Archivio zona={zona} />}

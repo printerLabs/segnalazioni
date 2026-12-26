@@ -3,7 +3,7 @@ import { doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { GeoSelects } from './Geo.jsx';
-import { attivaPush } from './push.js';
+import { PermessiControlli } from './permessi.jsx';
 import { Field, errore, toast } from './ui.jsx';
 import { geoDi, luogo, RUOLI } from './stati.js';
 
@@ -42,17 +42,6 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
     setBusy(false);
   };
 
-  const notifiche = async () => {
-    try {
-      const r = await attivaPush(user.uid, true);
-      toast(r === 'granted' ? 'Notifiche attive su questo dispositivo.'
-        : r === 'non-supportato' ? 'Questo browser non supporta le notifiche push.'
-        : 'Permesso notifiche negato: abilitalo dalle impostazioni del browser.');
-    } catch (err) {
-      errore(err);
-    }
-  };
-
   return (
     <form className="card" onSubmit={salva}>
       <p className="muted small">{user.phoneNumber || user.email} · {RUOLI[role]}</p>
@@ -65,9 +54,9 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
       {geoModificabile
         ? <GeoSelects value={geo} onChange={setGeo} required />
         : luogo(profile || {}) && <p className="small">Zona assegnata: <strong>{luogo(profile)}</strong></p>}
+      <PermessiControlli />
       <div className="row">
         <button className="btn" disabled={busy}>Salva</button>
-        <button type="button" className="btn ghost" onClick={notifiche}>Attiva notifiche</button>
       </div>
     </form>
   );

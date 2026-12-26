@@ -58,7 +58,7 @@ function Pagine() {
 
   return (
     <ShellU page={page} onNavigate={vai} avvisi={avvisi.docs.length}>
-      {page === 'home' && <Home />}
+      {page === 'home' && <Home onApriPermessi={() => vai('profilo')} />}
       {page === 'cerca' && <Cerca />}
       {page === 'nuova' && <Nuova onDone={() => vai('home')} />}
       {page === 'avvisi' && <Avvisi onOpen={apri} />}

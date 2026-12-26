@@ -261,3 +261,15 @@ body { min-height: 100vh; }
 
 /* ID autore rivelabile (staff): tap mostra nome e cognome */
 .rivela { text-decoration: underline dotted; cursor: pointer; }
+
+/* Warning permessi in home */
+.avviso-permessi { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left;
+  background: #fff8e1; border: 1px solid #f5c66b; color: #7a5600; border-radius: 10px;
+  padding: .6rem .7rem; margin-bottom: .7rem; cursor: pointer; font-size: .9rem; }
+.avviso-permessi:hover { background: #fff2cc; }
+
+/* Banner installazione PWA */
+.installa-banner { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  background: #eef4ff; border: 1px solid #b7cdf5; color: #1b3a6b; border-radius: 10px;
+  padding: .55rem .7rem; margin-bottom: .7rem; font-size: .9rem; }
+.installa-banner span { flex: 1 1 auto; }

@@ -5,6 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
+import { AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
 import { Inbox, Send, Users, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
@@ -65,13 +66,15 @@ function Comunicazione({ c }) {
   return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile />;
 }
 
-function Comunicazioni() {
+function Comunicazioni({ onApriPermessi }) {
   const [filtro, setFiltro] = useState('tutte');
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
   // Le chiuse non compaiono qui: stanno in Archivio.
   const lista = docs.filter((c) => c.stato !== 'chiuso' && combacia(c, filtro)).sort(perData);
   return (
     <>
+      <InstallaBanner />
+      <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
       {lista.map((c) => <Comunicazione key={c.id} c={c} />)}
@@ -110,7 +113,7 @@ function Pagine() {
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   return (
     <ShellStaff menu={MENU} page={page} onNavigate={vai}>
-      {page === 'comunicazioni' && <Comunicazioni />}
+      {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
       {page === 'archivio' && <Archivio />}
