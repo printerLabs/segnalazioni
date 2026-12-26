@@ -245,3 +245,16 @@ body { min-height: 100vh; }
 
 /* Esito permesso concesso */
 .perm-ok { display: inline-flex; align-items: center; gap: .25rem; color: #1a7f37; font-weight: 700; }
+
+/* Lista utenti zona (MSR): card con stato e azioni su una riga */
+.ucard { background: #fff; border: 1px solid #e6e9ee; border-radius: 10px; padding: .6rem .7rem; margin-bottom: .6rem; }
+.ucard-top { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.ucard-azioni { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; }
+.ucard-azioni .btn { flex: 0 0 auto; white-space: nowrap; }
+.pallino { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; background: #bbb; }
+.pallino.rosso { background: #d32f2f; }
+.pallino.giallo { background: #f5a623; }
+.pallino.blu { background: #1769e0; }
+.pallino.verde { background: #1a7f37; }
+.legenda-stati { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .3rem 0 .7rem; }
+.legenda-stati span { display: inline-flex; align-items: center; gap: .3rem; }

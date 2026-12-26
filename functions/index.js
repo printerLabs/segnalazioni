@@ -125,6 +125,23 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   return Promise.all(lavori);
 });
 
+// Utente registrato (accesso effettuato + profilo completato) -> notifica al responsabile di zona.
+exports.onUtente = onDocumentWritten('users/{uid}', async (event) => {
+  const before = event.data.before.exists ? event.data.before.data() : null;
+  const after = event.data.after.exists ? event.data.after.data() : null;
+  if (!after || after.role !== 'utente') return null;
+  const eraRegistrato = !!(before && before.completato && before.deviceId);
+  const oraRegistrato = !!(after.completato && after.deviceId);
+  if (eraRegistrato || !oraRegistrato) return null;
+
+  const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
+  if (!resp.length) return null;
+  const nome = `${after.nome || ''} ${after.cognome || ''}`.trim() || 'Un utente';
+  const lavori = resp.map((d) => avviso(d.id, 'Nuovo utente registrato', `${nome} si è registrato nella tua zona.`));
+  lavori.push(push(resp, 'Nuovo utente registrato', nome));
+  return Promise.all(lavori);
+});
+
 // Nuovo messaggio in chat -> avviso/push alla controparte.
 exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', async (event) => {
   const m = event.data.data();

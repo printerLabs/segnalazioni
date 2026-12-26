@@ -65,8 +65,17 @@ function Registra() {
   );
 }
 
+// Stato registrazione utente, mostrato come pallino colorato.
+function statoUtente(u) {
+  if (u.disabled || !u.telefono) return { c: 'rosso', t: 'Errore' };
+  if (!u.deviceId) return { c: 'blu', t: 'Richiesta inviata' };
+  if (!u.completato) return { c: 'giallo', t: 'In autorizzazione' };
+  return { c: 'verde', t: 'Registrato' };
+}
+
 function Riga({ u, coordinatore, modello }) {
   const [busy, setBusy] = useState(false);
+  const s = statoUtente(u);
   const azione = async (data, msg, conferma) => {
     if (conferma && !window.confirm(conferma)) return;
     setBusy(true);
@@ -86,24 +95,26 @@ function Riga({ u, coordinatore, modello }) {
   };
 
   return (
-    <tr>
-      <td>{u.cognome} {u.nome}</td>
-      <td>{u.telefono}</td>
-      <td>{u.deviceId ? 'Collegato' : 'Libero'}</td>
-      <td className="row">
+    <div className="ucard">
+      <div className="ucard-top">
+        <span className={`pallino ${s.c}`} title={s.t} aria-label={s.t} />
+        <strong>{u.cognome} {u.nome}</strong>
+        <span className="muted small">{u.telefono} · {u.deviceId ? 'Collegato' : 'Libero'}</span>
+      </div>
+      <div className="ucard-azioni">
         <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>WhatsApp</button>
         <button className="btn small ghost" onClick={() => invia('sms', u.telefono, componiInvito(modello, u, coordinatore))}>SMS</button>
         <button className="btn small ghost" disabled={busy} onClick={cambiaNumero}>Cambia numero</button>
         <button className="btn small ghost" disabled={busy || !u.deviceId}
           onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>
-          Sblocca dispositivo
+          Sblocca
         </button>
         <button className="btn small danger" disabled={busy}
           onClick={() => azione({ disconnetti: true }, 'Utente disconnesso.', 'Disconnettere questo utente?')}>
           Disconnetti
         </button>
-      </td>
-    </tr>
+      </div>
+    </div>
   );
 }
 
@@ -133,15 +144,16 @@ export function GestioneUtenti({ zona }) {
       <Field label="Cerca per nome, cognome o telefono">
         <input type="search" placeholder="Es. Rossi, Mario, 347…" value={q} onChange={(e) => setQ(e.target.value)} />
       </Field>
+      <div className="legenda-stati small muted">
+        <span><span className="pallino blu" /> Richiesta</span>
+        <span><span className="pallino giallo" /> In autorizzazione</span>
+        <span><span className="pallino verde" /> Registrato</span>
+        <span><span className="pallino rosso" /> Errore</span>
+      </div>
       <Stato loading={loading} error={error} vuoto={!tutti.length}>Nessun utente in questa zona.</Stato>
-      {tutti.length > 0 && (lista.length ? (
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Nome</th><th>Telefono</th><th>Dispositivo</th><th /></tr></thead>
-            <tbody>{lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} modello={modello} />)}</tbody>
-          </table>
-        </div>
-      ) : <p className="muted small">Nessun utente trovato per «{q}».</p>)}
+      {tutti.length > 0 && (lista.length
+        ? lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} modello={modello} />)
+        : <p className="muted small">Nessun utente trovato per «{q}».</p>)}
     </>
   );
 }
