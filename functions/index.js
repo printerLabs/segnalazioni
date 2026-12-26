@@ -303,6 +303,25 @@ async function telefonoInUso(telefono, escludiUid) {
   return snap.docs.some((d) => d.id !== escludiUid);
 }
 
+// Trova l'utente (ruolo 'utente') dato un numero normalizzato, tollerando formati diversi.
+async function trovaUtentePerTelefono(telefono) {
+  const utente = (d) => (d.get('role') || 'utente') === 'utente';
+  // 1. match esatto sul campo telefono.
+  const snap = await db.collection('users').where('telefono', '==', telefono).get();
+  const esatto = snap.docs.find((d) => utente(d) && !d.get('disabled')) || snap.docs.find(utente);
+  if (esatto) return esatto.ref;
+  // 2. tramite il numero su Firebase Auth.
+  try {
+    const au = await admin.auth().getUserByPhoneNumber(telefono);
+    const d = await db.doc(`users/${au.uid}`).get();
+    if (d.exists && utente(d)) return d.ref;
+  } catch { /* nessun utente Auth con questo numero */ }
+  // 3. scansione: telefono memorizzato in un formato non normalizzato.
+  const tutti = await db.collection('users').where('role', '==', 'utente').get();
+  const d = tutti.docs.find((x) => normalizzaTel(x.get('telefono')) === telefono);
+  return d ? d.ref : null;
+}
+
 // Il responsabile (o l'admin) registra un utente della propria rete: numero, nome, cognome.
 // Regione/provincia/comune/zona vengono prese dal profilo del responsabile che registra.
 exports.registraUtente = onCall(async (req) => {
@@ -354,23 +373,24 @@ exports.accediConNumero = onCall(async (req) => {
   const deviceId = String(req.data?.deviceId || '').slice(0, 128);
   if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
   if (!deviceId) throw new HttpsError('invalid-argument', 'Dispositivo non identificato.');
-  // Fonte di verità: il profilo in Firestore. Il numero su Firebase Auth può
-  // non combaciare (es. modificato da admin): lo riallineiamo qui sotto.
-  const snap = await db.collection('users').where('telefono', '==', telefono).get();
-  const ref = snap.docs.find((d) => (d.get('role') || 'utente') === 'utente' && !d.get('disabled'))?.ref
-    || snap.docs.find((d) => (d.get('role') || 'utente') === 'utente')?.ref;
+  // Trova l'utente in modo robusto: il numero su Auth o nel profilo può essere
+  // memorizzato in un formato diverso (spazi, senza +39, modificato da admin).
+  const ref = await trovaUtentePerTelefono(telefono);
   if (!ref) throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.');
   const prof = (await ref.get()).data();
   if (prof.disabled) throw new HttpsError('permission-denied', 'Utenza disabilitata.');
   if (prof.deviceId && prof.deviceId !== deviceId) {
     throw new HttpsError('permission-denied', 'Numero già in uso su un altro dispositivo. Contatta il responsabile.');
   }
-  // Riallinea il numero sull'account Auth se mancante o diverso.
+  // Riallinea il numero sull'account Auth e normalizza il profilo.
   try {
     const au = await admin.auth().getUser(ref.id);
     if (au.phoneNumber !== telefono) await admin.auth().updateUser(ref.id, { phoneNumber: telefono });
   } catch { /* ignora: il token custom usa l'uid */ }
-  if (!prof.deviceId) await ref.update({ deviceId }); // primo accesso: lega il dispositivo
+  const upd = {};
+  if (prof.telefono !== telefono) upd.telefono = telefono;
+  if (!prof.deviceId) upd.deviceId = deviceId; // primo accesso: lega il dispositivo
+  if (Object.keys(upd).length) await ref.update(upd);
   const token = await admin.auth().createCustomToken(ref.id);
   return { token };
 });
