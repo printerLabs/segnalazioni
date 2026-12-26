@@ -50,35 +50,35 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
       if (completo) {
         data.eta = eta === '' ? null : Number(eta);
 
-        const nick = nickname.trim();
-        if (nick) {
-          if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) { toast('Nickname: 3-20 caratteri (lettere, numeri, _).'); setBusy(false); return; }
-          const slug = slugNick(nick);
-          const vecchioSlug = slugNick(profile?.nickname || '');
-          if (slug !== vecchioSlug) {
-            const ok = await runTransaction(db, async (tx) => {
-              const r = doc(db, 'nickname', slug);
-              const s = await tx.get(r);
-              if (s.exists() && s.data().uid !== user.uid) return false;
-              tx.set(r, { uid: user.uid });
-              if (vecchioSlug) tx.delete(doc(db, 'nickname', vecchioSlug));
-              return true;
-            });
-            if (!ok) {
-              const sug = await suggerisciNick(nick);
-              setNickname(sug);
-              toast(`Nickname già in uso. Proposta: ${sug}`);
-              setBusy(false);
-              return;
-            }
-          }
-          data.nickname = nick;
-        } else {
-          if (profile?.nickname) await deleteDoc(doc(db, 'nickname', slugNick(profile.nickname))).catch(() => {});
-          data.nickname = '';
-          if (identita === 'nickname') { toast('Inserisci un nickname o scegli un\u2019altra identità.'); setBusy(false); return; }
-        }
-        data.identita = identita;
+        // --- Nickname disattivato per ora (riattivare quando richiesto) ---
+        // const nick = nickname.trim();
+        // if (nick) {
+        //   if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) { toast('Nickname: 3-20 caratteri (lettere, numeri, _).'); setBusy(false); return; }
+        //   const slug = slugNick(nick);
+        //   const vecchioSlug = slugNick(profile?.nickname || '');
+        //   if (slug !== vecchioSlug) {
+        //     const ok = await runTransaction(db, async (tx) => {
+        //       const r = doc(db, 'nickname', slug);
+        //       const s = await tx.get(r);
+        //       if (s.exists() && s.data().uid !== user.uid) return false;
+        //       tx.set(r, { uid: user.uid });
+        //       if (vecchioSlug) tx.delete(doc(db, 'nickname', vecchioSlug));
+        //       return true;
+        //     });
+        //     if (!ok) {
+        //       const sug = await suggerisciNick(nick);
+        //       setNickname(sug);
+        //       toast(`Nickname già in uso. Proposta: ${sug}`);
+        //       setBusy(false);
+        //       return;
+        //     }
+        //   }
+        //   data.nickname = nick;
+        // } else {
+        //   if (profile?.nickname) await deleteDoc(doc(db, 'nickname', slugNick(profile.nickname))).catch(() => {});
+        //   data.nickname = '';
+        // }
+        data.identita = identita === 'nickname' ? 'nome' : identita;
 
         if (file) {
           const r = ref(storage, `avatars/${user.uid}/foto`);
@@ -118,14 +118,18 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
         {user.phoneNumber}{luogo(profile || {}) ? ` · ${luogo(profile)}` : ''}
       </p>
       <Field label="Età (facoltativa)"><input type="number" min="1" max="120" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
+      {/* Nickname disattivato per ora (riattivare quando richiesto)
       <Field label="Nickname (facoltativo, univoco)">
         <input maxLength={20} placeholder="es. marco_v" value={nickname} onChange={(e) => setNickname(e.target.value)} />
       </Field>
+      */}
 
       <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>
         <div className="gruppo-tit" style={{ marginBottom: '.4rem' }}>Identità visibile nella piattaforma</div>
         <label className="idscelta"><input type="radio" name="identita" checked={identita === 'nome'} onChange={() => setIdentita('nome')} /> Nome e cognome <span className="muted small">({profile?.nome} {profile?.cognome})</span></label>
+        {/* Nickname disattivato per ora
         <label className="idscelta"><input type="radio" name="identita" checked={identita === 'nickname'} onChange={() => setIdentita('nickname')} /> Nickname <span className="muted small">({nickname.trim() || '—'})</span></label>
+        */}
         <label className="idscelta"><input type="radio" name="identita" checked={identita === 'id'} onChange={() => setIdentita('id')} /> ID utente <span className="muted small">(#{idPub})</span></label>
       </fieldset>
 
