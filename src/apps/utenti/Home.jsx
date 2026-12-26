@@ -1,5 +1,5 @@
 import { Stato } from '@shared/ui.jsx';
-import { AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
+import { AggiornaApp, AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
 import { MiaCard, useMie, useArchivio } from './mie.jsx';
 
 export function Home({ onApriPermessi }) {
@@ -9,6 +9,7 @@ export function Home({ onApriPermessi }) {
   return (
     <>
       <InstallaBanner />
+      <AggiornaApp />
       <AvvisoPermessi onApri={onApriPermessi} />
       <h3 style={{ marginTop: '.5rem' }}>Le mie segnalazioni</h3>
       <Stato loading={loading} error={error} vuoto={!visibili.length}>Non hai ancora inviato segnalazioni.</Stato>

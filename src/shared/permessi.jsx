@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './auth.jsx';
 import { attivaPush } from './push.js';
 import { errore, toast } from './ui.jsx';
-import { MapPin, Bell, Check, TriangleAlert, X } from './icons.jsx';
+import { MapPin, Bell, Check, TriangleAlert, X, RefreshCw } from './icons.jsx';
 
 // Stato dei permessi del dispositivo (posizione + notifiche).
 export function usePermessi() {
@@ -64,6 +64,35 @@ export function PermessiControlli() {
         {notif === 'unsupported' && <span className="small muted">Non supportate</span>}
       </div>
     </fieldset>
+  );
+}
+
+// Rileva una nuova versione pubblicata e offre il refresh dell'app.
+export function AggiornaApp() {
+  const [nuova, setNuova] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    const check = async () => {
+      try {
+        const r = await fetch('/version.json', { cache: 'no-store' });
+        if (!r.ok) return;
+        const d = await r.json();
+        if (vivo && d.version && d.version !== __APP__.version) setNuova(true);
+      } catch { /* offline: riprova dopo */ }
+    };
+    check();
+    const t = setInterval(check, 5 * 60 * 1000);
+    const onVis = () => { if (document.visibilityState === 'visible') check(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', onVis); };
+  }, []);
+  if (!nuova) return null;
+  return (
+    <div className="aggiorna-banner">
+      <RefreshCw size={16} />
+      <span>È disponibile una nuova versione dell’app.</span>
+      <button type="button" className="btn small" onClick={() => window.location.reload()}>Aggiorna</button>
+    </div>
   );
 }
 

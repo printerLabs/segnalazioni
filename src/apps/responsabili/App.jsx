@@ -5,7 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
-import { AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
+import { AggiornaApp, AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
 import { House, Users, Send, User, Archive } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
@@ -114,6 +114,7 @@ function Messaggi({ zona, onApriPermessi }) {
   return (
     <>
       <InstallaBanner />
+      <AggiornaApp />
       <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>

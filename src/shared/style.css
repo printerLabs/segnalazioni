@@ -273,3 +273,9 @@ body { min-height: 100vh; }
   background: #eef4ff; border: 1px solid #b7cdf5; color: #1b3a6b; border-radius: 10px;
   padding: .55rem .7rem; margin-bottom: .7rem; font-size: .9rem; }
 .installa-banner span { flex: 1 1 auto; }
+
+/* Banner nuova versione */
+.aggiorna-banner { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
+  background: #e8f5e9; border: 1px solid #9bd3a4; color: #1a5e2a; border-radius: 10px;
+  padding: .55rem .7rem; margin-bottom: .7rem; font-size: .9rem; }
+.aggiorna-banner span { flex: 1 1 auto; }

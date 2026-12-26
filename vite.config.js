@@ -53,6 +53,7 @@ self.addEventListener('notificationclick', (e) => {
     '/manifest.webmanifest': ['application/manifest+json', manifest],
     '/firebase-messaging-sw.js': ['text/javascript', sw],
     '/icon.svg': ['image/svg+xml', ICONS[app] || ICONS.utenti],
+    '/version.json': ['application/json', JSON.stringify({ version: pkgVersion, built: new Date().toISOString().slice(0, 10) })],
   };
   return {
     name: 'app-files',
