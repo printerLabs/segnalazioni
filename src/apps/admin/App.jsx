@@ -11,7 +11,8 @@ import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
 import { Users, List, Calendar, TriangleAlert, Phone, User, Trash2, MessageSquare, MapPin, Send } from '@shared/icons.jsx';
-import { RUOLI, dataBreve } from '@shared/stati.js';
+import { GeoSelects } from '@shared/Geo.jsx';
+import { RUOLI, dataBreve, geoDi } from '@shared/stati.js';
 import { Liste } from './Liste.jsx';
 import { Eventi } from './Eventi.jsx';
 import { Priorita } from './Priorita.jsx';
@@ -38,14 +39,22 @@ function Utenze() {
   const { user } = useAuth();
   const [ruolo, setRuolo] = useState('utente');
   const [cerca, setCerca] = useState('');
+  const [geoF, setGeoF] = useState(geoDi());
   const [form, setForm] = useState(null); // null | 'nuovo' | utenza
   const { docs, loading, error } = useQuery(() => collection(db, 'users'), []);
 
   const q = cerca.trim().toLowerCase();
+  const geoOk = (u) =>
+    (!geoF.regione || u.regione === geoF.regione)
+    && (!geoF.provincia || u.provincia === geoF.provincia)
+    && (!geoF.comune || u.comune === geoF.comune)
+    && (!geoF.zona || u.zona === geoF.zona);
   const lista = docs
     .filter((u) => (u.role || 'utente') === ruolo)
+    .filter(geoOk)
     .filter((u) => !q || `${u.nome} ${u.cognome} ${u.email} ${u.telefono}`.toLowerCase().includes(q))
     .sort((a, b) => `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`, 'it'));
+  const filtriAttivi = geoF.regione || geoF.provincia || geoF.comune || geoF.zona;
 
   const esegui = async (fn, data, msg) => {
     try {
@@ -66,6 +75,13 @@ function Utenze() {
         <button className="btn" onClick={() => setForm('nuovo')}>+ Nuova utenza</button>
         <input style={{ flex: 1, minWidth: 160 }} type="search" placeholder="Cerca…" aria-label="Cerca utenza" value={cerca} onChange={(e) => setCerca(e.target.value)} />
       </div>
+      <fieldset className="gruppo" style={{ marginBottom: '1rem' }}>
+        <div className="gruppo-tit" style={{ marginBottom: '.4rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>Filtra per zona (vuoto = tutto)</span>
+          {filtriAttivi && <button type="button" className="btn small ghost" onClick={() => setGeoF(geoDi())}>Azzera</button>}
+        </div>
+        <GeoSelects value={geoF} onChange={setGeoF} />
+      </fieldset>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna utenza.</Stato>
       {lista.length > 0 && (
         <UtenzeTable
