@@ -5,7 +5,7 @@ import { useQuery } from '@shared/hooks.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 
 function Registra() {
-  const [f, setF] = useState({ telefono: '', nome: '', cognome: '' });
+  const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
@@ -13,9 +13,9 @@ function Registra() {
     e.preventDefault();
     setBusy(true);
     try {
-      await callFn('registraUtente', { telefono: f.telefono.trim(), nome: f.nome.trim(), cognome: f.cognome.trim() });
+      await callFn('registraUtente', { telefono: f.telefono.trim(), nome: f.nome.trim(), cognome: f.cognome.trim(), eta: f.eta === '' ? null : Number(f.eta) });
       toast('Utente registrato. Comunicagli di accedere con il suo numero.');
-      setF({ telefono: '', nome: '', cognome: '' });
+      setF({ telefono: '', nome: '', cognome: '', eta: '' });
     } catch (err) {
       errore(err);
     }
@@ -29,6 +29,7 @@ function Registra() {
       <div className="grid2">
         <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
         <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
+        <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
         <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
       </div>
       <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>

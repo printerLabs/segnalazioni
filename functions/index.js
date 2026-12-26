@@ -283,6 +283,8 @@ exports.registraUtente = onCall(async (req) => {
   const telefono = normalizzaTel(req.data?.telefono);
   const nome = String(req.data?.nome || '').trim();
   const cognome = String(req.data?.cognome || '').trim();
+  const etaNum = Number(req.data?.eta);
+  const eta = Number.isFinite(etaNum) && etaNum > 0 && etaNum <= 120 ? etaNum : null;
   if (!nome || !cognome) throw new HttpsError('invalid-argument', 'Nome e cognome obbligatori.');
   if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
 
@@ -302,7 +304,7 @@ exports.registraUtente = onCall(async (req) => {
   await db.doc(`users/${user.uid}`).set({
     nome, cognome, telefono,
     ...geo,
-    eta: null,
+    eta,
     avatar: '',
     role: 'utente',
     disabled: false,

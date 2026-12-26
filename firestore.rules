@@ -13,7 +13,15 @@ service cloud.firestore {
 
     function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens']; }
     // L'utente completa solo questi campi; il resto lo imposta il responsabile.
-    function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens']; }
+    function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens', 'nickname', 'identita']; }
+
+    // Nickname univoci: un documento per nickname (slug minuscolo), posseduto dall'utente.
+    match /nickname/{slug} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
 
     // Liste (regione/provincia/comune/zona e motivi): lettura libera, scrittura admin.
     match /liste/{id} {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { etichettaIdentita } from './stati.js';
 
 const cache = new Map();
 
@@ -33,9 +34,9 @@ export function Autore({ uid }) {
   );
 }
 
-// Solo nome e cognome dell'autore.
+// Identità scelta dall'utente (nome e cognome, nickname o ID).
 export function AutoreNome({ uid }) {
   const u = useAutore(uid);
   if (!u) return null;
-  return <>{u.nome} {u.cognome}</>;
+  return <>{etichettaIdentita(u, uid)}</>;
 }
