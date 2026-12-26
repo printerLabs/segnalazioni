@@ -99,9 +99,9 @@ service cloud.firestore {
                       && request.resource.data.createdAt == request.time
                       && (
                         (request.resource.data.da == 'utente' && com().uid == request.auth.uid
-                          && com().consegna == 'visualizzato' && request.resource.data.autoreUid == request.auth.uid)
-                        || (request.resource.data.da == 'zona' && isRespDi(com().zona) && com().consegna == 'visualizzato')
-                        || (request.resource.data.da == 'sipol' && isStazione() && com().presaSipol != null)
+                          && (com().consegna == 'visualizzato' || com().stato == 'chiuso') && request.resource.data.autoreUid == request.auth.uid)
+                        || (request.resource.data.da == 'zona' && isRespDi(com().zona) && (com().consegna == 'visualizzato' || com().stato == 'chiuso'))
+                        || (request.resource.data.da == 'sipol' && isStazione() && (com().presaSipol != null || com().stato == 'chiuso'))
                       );
         // Conferma di lettura: il destinatario può segnare un messaggio come visto.
         allow update: if signedIn()

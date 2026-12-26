@@ -56,7 +56,7 @@ export function Dettaglio({ comId, onBack }) {
       </article>
 
       <h3>Conversazione</h3>
-      <Chat comId={comId} mio="utente" puoScrivere={c.consegna === 'visualizzato'}
+      <Chat comId={comId} mio="utente" puoScrivere={c.consegna === 'visualizzato' || c.stato === 'chiuso'}
         avvisoChiuso="La conversazione si apre quando il responsabile prende visione della segnalazione." />
     </>
   );

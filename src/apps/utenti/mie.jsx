@@ -27,7 +27,7 @@ export function useArchivio() {
 export function MiaCard({ c, archiviato }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const chatAperta = c.consegna === 'visualizzato';
+  const chatAperta = c.consegna === 'visualizzato' || c.stato === 'chiuso';
 
   const archivia = async (e) => {
     e.stopPropagation();

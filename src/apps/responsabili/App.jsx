@@ -126,7 +126,7 @@ function Archivio({ zona }) {
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere={false} espandibile />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere espandibile />)}
     </>
   );
 }

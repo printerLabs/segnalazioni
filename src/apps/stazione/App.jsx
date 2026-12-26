@@ -86,7 +86,7 @@ function Archivio() {
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere={false} espandibile />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere espandibile />)}
     </>
   );
 }
