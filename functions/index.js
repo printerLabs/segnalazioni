@@ -249,6 +249,10 @@ exports.aggiornaUtenza = onCall(async (req) => {
   if (email) authUpd.email = email;
   if (password) authUpd.password = password;
   if (typeof disabled === 'boolean') authUpd.disabled = disabled;
+  // Per gli utenti il numero è l'identità di accesso: tienilo allineato anche su Auth.
+  if (nuovoRuolo === 'utente' && profilo && profilo.telefono && telValido(profilo.telefono) && profilo.telefono !== attuale.telefono) {
+    authUpd.phoneNumber = profilo.telefono;
+  }
   try {
     if (Object.keys(authUpd).length) await admin.auth().updateUser(uid, authUpd);
   } catch (e) {
@@ -350,18 +354,24 @@ exports.accediConNumero = onCall(async (req) => {
   const deviceId = String(req.data?.deviceId || '').slice(0, 128);
   if (!telValido(telefono)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
   if (!deviceId) throw new HttpsError('invalid-argument', 'Dispositivo non identificato.');
-  let user;
-  try { user = await admin.auth().getUserByPhoneNumber(telefono); }
-  catch { throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.'); }
-  if (user.disabled) throw new HttpsError('permission-denied', 'Utenza disabilitata.');
-  const ref = db.doc(`users/${user.uid}`);
+  // Fonte di verità: il profilo in Firestore. Il numero su Firebase Auth può
+  // non combaciare (es. modificato da admin): lo riallineiamo qui sotto.
+  const snap = await db.collection('users').where('telefono', '==', telefono).get();
+  const ref = snap.docs.find((d) => (d.get('role') || 'utente') === 'utente' && !d.get('disabled'))?.ref
+    || snap.docs.find((d) => (d.get('role') || 'utente') === 'utente')?.ref;
+  if (!ref) throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.');
   const prof = (await ref.get()).data();
-  if (!prof || prof.role !== 'utente') throw new HttpsError('not-found', 'Numero non registrato. Contatta il responsabile.');
+  if (prof.disabled) throw new HttpsError('permission-denied', 'Utenza disabilitata.');
   if (prof.deviceId && prof.deviceId !== deviceId) {
     throw new HttpsError('permission-denied', 'Numero già in uso su un altro dispositivo. Contatta il responsabile.');
   }
+  // Riallinea il numero sull'account Auth se mancante o diverso.
+  try {
+    const au = await admin.auth().getUser(ref.id);
+    if (au.phoneNumber !== telefono) await admin.auth().updateUser(ref.id, { phoneNumber: telefono });
+  } catch { /* ignora: il token custom usa l'uid */ }
   if (!prof.deviceId) await ref.update({ deviceId }); // primo accesso: lega il dispositivo
-  const token = await admin.auth().createCustomToken(user.uid);
+  const token = await admin.auth().createCustomToken(ref.id);
   return { token };
 });
 
