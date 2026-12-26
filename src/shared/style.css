@@ -242,3 +242,6 @@ body { min-height: 100vh; }
 .idscelta { border: 1px solid transparent; border-radius: 8px; padding: .4rem .5rem; }
 .idscelta input { accent-color: var(--primary); }
 .idscelta.sel { background: rgba(0,0,0,.04); border-color: var(--primary); font-weight: 600; }
+
+/* Esito permesso concesso */
+.perm-ok { display: inline-flex; align-items: center; gap: .25rem; color: #1a7f37; font-weight: 700; }

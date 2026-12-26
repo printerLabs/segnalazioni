@@ -28,7 +28,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
   const { user, profile } = useAuth();
   const [eta, setEta] = useState(profile?.eta ?? '');
   const [nickname, setNickname] = useState(profile?.nickname || '');
-  const [identita, setIdentita] = useState(profile?.identita || 'nome');
+  const [identita, setIdentita] = useState(profile?.identita === 'id' ? 'id' : 'nome');
   const idPub = idPubblico(user.uid);
   const [permGps, setPermGps] = useState('unknown');
   const [permNotif, setPermNotif] = useState(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
