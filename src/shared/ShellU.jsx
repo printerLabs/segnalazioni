@@ -3,7 +3,7 @@ import { useAuth } from './auth.jsx';
 import { APP_NOME, STAZIONE_NOME } from './branding.js';
 import { comuneZona } from './stati.js';
 import {
-  House, Search, Plus, Bell, TriangleAlert, Landmark, User, Users, Bookmark, Settings, X, ShieldPeople,
+  House, Search, Plus, Bell, TriangleAlert, Landmark, User, Users, Bookmark, Settings, X, ShieldCheck,
 } from './icons.jsx';
 
 const inizialeCognome = (p) => (p?.cognome ? ` ${p.cognome[0].toUpperCase()}.` : '');
@@ -29,7 +29,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
         <div className="u-top">
           <button className="burger" aria-label="Apri menu" onClick={() => setOpen(true)}><span style={{ fontSize: '1.4rem', lineHeight: 1 }}>☰</span></button>
           <span className="u-greet">Ciao, {profile?.nome || 'utente'}{inizialeCognome(profile)}</span>
-          <button className="inst" aria-label={STAZIONE_NOME} title={STAZIONE_NOME} onClick={() => go('comunicazioni')}><ShieldPeople size={24} /></button>
+          <button className="inst" aria-label={STAZIONE_NOME} title={STAZIONE_NOME} onClick={() => go('comunicazioni')}><ShieldCheck size={28} /></button>
         </div>
         {profile && comuneZona(profile) && (
           <div className="u-sub"><span>{comuneZona(profile)}</span></div>
