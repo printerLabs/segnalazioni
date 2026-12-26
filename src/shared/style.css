@@ -287,3 +287,9 @@ body { min-height: 100vh; }
 /* Chip utente probabile disinstallazione / inattivo */
 .chip-inattivo { display: inline-block; background: #fde8e8; color: #b71c1c; border: 1px solid #f3b4b4;
   border-radius: 999px; padding: .05rem .5rem; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+
+/* Overlay post-installazione */
+.post-install { position: fixed; inset: 0; z-index: 2000; background: rgba(15,23,42,.6);
+  display: flex; align-items: center; justify-content: center; padding: 1.2rem; }
+.post-install .card { max-width: 380px; text-align: center; }
+.post-install .hero { display: flex; flex-direction: column; align-items: center; gap: .3rem; color: var(--primary); }

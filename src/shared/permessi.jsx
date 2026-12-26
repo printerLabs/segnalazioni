@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useAuth } from './auth.jsx';
 import { attivaPush } from './push.js';
 import { errore, toast } from './ui.jsx';
-import { MapPin, Bell, Check, TriangleAlert, X, RefreshCw, Download } from './icons.jsx';
+import { APP_NOME } from './branding.js';
+import { MapPin, Bell, Check, TriangleAlert, X, RefreshCw, Download, ShieldCheck } from './icons.jsx';
 
 // Stato dei permessi del dispositivo (posizione + notifiche).
 export function usePermessi() {
@@ -177,6 +178,28 @@ export function GuidaInstalla({ onClose }) {
         <div className="row" style={{ marginTop: '.8rem' }}>
           <button type="button" className="btn ghost" onClick={onClose}>Chiudi</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// Dopo l'installazione: invita ad aprire l'app installata e a non usare più la scheda del browser.
+export function PostInstallOverlay() {
+  const [mostra, setMostra] = useState(false);
+  useEffect(() => {
+    if (appInstallata()) return;
+    const h = () => setMostra(true);
+    window.addEventListener('appinstalled', h);
+    return () => window.removeEventListener('appinstalled', h);
+  }, []);
+  if (!mostra) return null;
+  return (
+    <div className="post-install">
+      <div className="card">
+        <div className="hero"><ShieldCheck size={48} /><h2>App installata</h2></div>
+        <p>Apri l’app <strong>{APP_NOME}</strong> dalla <strong>schermata Home</strong> del telefono e usa quella.</p>
+        <p className="muted small">Chiudi questa scheda del browser: qui non riceverai le notifiche.</p>
+        <button className="btn" onClick={() => { try { window.close(); } catch { /* la scheda può non chiudersi */ } setMostra(false); }}>Ho capito</button>
       </div>
     </div>
   );
