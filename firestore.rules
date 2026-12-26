@@ -15,6 +15,12 @@ service cloud.firestore {
     // L'utente completa solo questi campi; il resto lo imposta il responsabile.
     function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens', 'nickname', 'identita']; }
 
+    // Impostazioni globali (es. testo inviti SMS/WhatsApp): lettura a tutti gli autenticati, scrittura admin.
+    match /config/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
     // Nickname univoci: un documento per nickname (slug minuscolo), posseduto dall'utente.
     match /nickname/{slug} {
       allow read: if signedIn();

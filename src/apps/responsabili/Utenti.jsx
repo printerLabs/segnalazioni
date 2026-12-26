@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { collection, query, where } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { collection, doc, getDoc, query, where } from 'firebase/firestore';
 import { callFn, db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { APP_NOME, APP_USER_URL } from '@shared/branding.js';
+import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 
 // Numero in formato internazionale senza '+' per wa.me.
@@ -15,17 +15,19 @@ function numeroWa(tel) {
   return s;
 }
 
-// Testo invito con link app e invito ad accedere col proprio numero.
-function testoInvito(nome, coordinatore) {
-  return `Ciao ${String(nome || '').trim()}, sono ${coordinatore || 'il coordinatore'} della tua zona. `
-    + `Ti invito a salvare l'app ${APP_NOME} sul telefono e ad accedere con il tuo numero di cellulare. `
-    + `Apri qui: ${APP_USER_URL}`;
+// Compone l'invito dal modello globale (admin), sostituendo i segnaposto.
+function componiInvito(modello, nome, coordinatore) {
+  return (modello || INVITO_DEFAULT)
+    .split('{nome}').join(String(nome || '').trim())
+    .split('{coordinatore}').join(coordinatore || 'il coordinatore')
+    .split('{app}').join(APP_NOME)
+    .split('{link}').join(APP_USER_URL);
 }
-function invia(via, telefono, nome, coordinatore) {
+function invia(via, telefono, testo) {
   if (!telefono) return toast('Numero di telefono mancante.');
-  const testo = encodeURIComponent(testoInvito(nome, coordinatore));
-  if (via === 'wa') window.open(`https://wa.me/${numeroWa(telefono)}?text=${testo}`, '_blank');
-  else window.location.href = `sms:${String(telefono).trim()}?&body=${testo}`;
+  const corpo = encodeURIComponent(testo);
+  if (via === 'wa') window.open(`https://wa.me/${numeroWa(telefono)}?text=${corpo}`, '_blank');
+  else window.location.href = `sms:${String(telefono).trim()}?&body=${corpo}`;
 }
 
 function Registra() {
@@ -61,7 +63,7 @@ function Registra() {
   );
 }
 
-function Riga({ u, coordinatore }) {
+function Riga({ u, coordinatore, modello }) {
   const [busy, setBusy] = useState(false);
   const azione = async (data, msg, conferma) => {
     if (conferma && !window.confirm(conferma)) return;
@@ -87,8 +89,8 @@ function Riga({ u, coordinatore }) {
       <td>{u.telefono}</td>
       <td>{u.deviceId ? 'Collegato' : 'Libero'}</td>
       <td className="row">
-        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, u.nome, coordinatore)}>WhatsApp</button>
-        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, u.nome, coordinatore)}>SMS</button>
+        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u.nome, coordinatore))}>WhatsApp</button>
+        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, componiInvito(modello, u.nome, coordinatore))}>SMS</button>
         <button className="btn small ghost" disabled={busy} onClick={cambiaNumero}>Cambia numero</button>
         <button className="btn small ghost" disabled={busy || !u.deviceId}
           onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>
@@ -106,6 +108,12 @@ function Riga({ u, coordinatore }) {
 export function GestioneUtenti({ zona }) {
   const { profile } = useAuth();
   const [q, setQ] = useState('');
+  const [modello, setModello] = useState('');
+  useEffect(() => {
+    getDoc(doc(db, 'config', 'inviti'))
+      .then((s) => setModello(s.exists() ? (s.data().testo || '') : ''))
+      .catch(() => {});
+  }, []);
   const { docs, loading, error } = useQuery(
     () => query(collection(db, 'users'), where('zona', '==', zona), where('role', '==', 'utente')),
     [zona]
@@ -128,7 +136,7 @@ export function GestioneUtenti({ zona }) {
         <div className="table-wrap">
           <table>
             <thead><tr><th>Nome</th><th>Telefono</th><th>Dispositivo</th><th /></tr></thead>
-            <tbody>{lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} />)}</tbody>
+            <tbody>{lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} modello={modello} />)}</tbody>
           </table>
         </div>
       ) : <p className="muted small">Nessun utente trovato per «{q}».</p>)}
