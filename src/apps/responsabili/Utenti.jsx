@@ -15,22 +15,23 @@ function numeroWa(tel) {
   return s;
 }
 
+// Testo invito con link app e invito ad accedere col proprio numero.
+function testoInvito(nome, coordinatore) {
+  return `Ciao ${String(nome || '').trim()}, sono ${coordinatore || 'il coordinatore'} della tua zona. `
+    + `Ti invito a salvare l'app ${APP_NOME} sul telefono e ad accedere con il tuo numero di cellulare. `
+    + `Apri qui: ${APP_USER_URL}`;
+}
+function invia(via, telefono, nome, coordinatore) {
+  if (!telefono) return toast('Numero di telefono mancante.');
+  const testo = encodeURIComponent(testoInvito(nome, coordinatore));
+  if (via === 'wa') window.open(`https://wa.me/${numeroWa(telefono)}?text=${testo}`, '_blank');
+  else window.location.href = `sms:${String(telefono).trim()}?&body=${testo}`;
+}
+
 function Registra() {
-  const { profile } = useAuth();
   const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-
-  const coordinatore = `${profile?.nome || ''} ${profile?.cognome || ''}`.trim();
-  const testoInvito = `Ciao ${f.nome.trim() || ''}, sono ${coordinatore || 'il coordinatore'} della tua zona. `
-    + `Ti invito a salvare l'app ${APP_NOME} sul telefono e ad accedere con il tuo numero di cellulare. `
-    + `Apri qui: ${APP_USER_URL}`;
-  const invita = (via) => {
-    if (!f.nome.trim() || !f.telefono.trim()) return toast('Inserisci nome e telefono.');
-    const testo = encodeURIComponent(testoInvito);
-    if (via === 'wa') window.open(`https://wa.me/${numeroWa(f.telefono)}?text=${testo}`, '_blank');
-    else window.location.href = `sms:${f.telefono.trim()}?&body=${testo}`;
-  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -55,17 +56,12 @@ function Registra() {
         <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
         <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
       </div>
-      <div className="row" style={{ flexWrap: 'wrap', gap: '.5rem' }}>
-        <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>
-        <button type="button" className="btn ghost" onClick={() => invita('wa')}>Invita via WhatsApp</button>
-        <button type="button" className="btn ghost" onClick={() => invita('sms')}>Invita via SMS</button>
-      </div>
-      <p className="muted small" style={{ marginTop: '.5rem' }}>L'invito contiene il link all'app e l'invito ad accedere con il proprio numero.</p>
+      <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>
     </form>
   );
 }
 
-function Riga({ u }) {
+function Riga({ u, coordinatore }) {
   const [busy, setBusy] = useState(false);
   const azione = async (data, msg, conferma) => {
     if (conferma && !window.confirm(conferma)) return;
@@ -91,6 +87,8 @@ function Riga({ u }) {
       <td>{u.telefono}</td>
       <td>{u.deviceId ? 'Collegato' : 'Libero'}</td>
       <td className="row">
+        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, u.nome, coordinatore)}>WhatsApp</button>
+        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, u.nome, coordinatore)}>SMS</button>
         <button className="btn small ghost" disabled={busy} onClick={cambiaNumero}>Cambia numero</button>
         <button className="btn small ghost" disabled={busy || !u.deviceId}
           onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>
@@ -106,24 +104,34 @@ function Riga({ u }) {
 }
 
 export function GestioneUtenti({ zona }) {
+  const { profile } = useAuth();
+  const [q, setQ] = useState('');
   const { docs, loading, error } = useQuery(
     () => query(collection(db, 'users'), where('zona', '==', zona), where('role', '==', 'utente')),
     [zona]
   );
-  const lista = [...docs].sort((a, b) => `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`, 'it'));
+  const coordinatore = `${profile?.nome || ''} ${profile?.cognome || ''}`.trim();
+  const tutti = [...docs].sort((a, b) => `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`, 'it'));
+  const t = q.trim().toLowerCase();
+  const lista = t
+    ? tutti.filter((u) => `${u.nome || ''} ${u.cognome || ''} ${u.telefono || ''}`.toLowerCase().includes(t))
+    : tutti;
   return (
     <>
       <Registra />
       <h3>Utenti della zona</h3>
-      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessun utente in questa zona.</Stato>
-      {lista.length > 0 && (
+      <Field label="Cerca per nome, cognome o telefono">
+        <input type="search" placeholder="Es. Rossi, Mario, 347…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </Field>
+      <Stato loading={loading} error={error} vuoto={!tutti.length}>Nessun utente in questa zona.</Stato>
+      {tutti.length > 0 && (lista.length ? (
         <div className="table-wrap">
           <table>
             <thead><tr><th>Nome</th><th>Telefono</th><th>Dispositivo</th><th /></tr></thead>
-            <tbody>{lista.map((u) => <Riga key={u.id} u={u} />)}</tbody>
+            <tbody>{lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} />)}</tbody>
           </table>
         </div>
-      )}
+      ) : <p className="muted small">Nessun utente trovato per «{q}».</p>)}
     </>
   );
 }
