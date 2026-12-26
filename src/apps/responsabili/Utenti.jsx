@@ -1,13 +1,36 @@
 import { useState } from 'react';
 import { collection, query, where } from 'firebase/firestore';
 import { callFn, db } from '@shared/firebase.js';
+import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
+import { APP_NOME, APP_USER_URL } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 
+// Numero in formato internazionale senza '+' per wa.me.
+function numeroWa(tel) {
+  let s = String(tel || '').replace(/[\s.\-()]/g, '');
+  if (s.startsWith('00')) s = s.slice(2);
+  else if (s.startsWith('+')) s = s.slice(1);
+  else s = `39${s}`;
+  return s;
+}
+
 function Registra() {
+  const { profile } = useAuth();
   const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const coordinatore = `${profile?.nome || ''} ${profile?.cognome || ''}`.trim();
+  const testoInvito = `Ciao ${f.nome.trim() || ''}, sono ${coordinatore || 'il coordinatore'} della tua zona. `
+    + `Ti invito a salvare l'app ${APP_NOME} sul telefono e ad accedere con il tuo numero di cellulare. `
+    + `Apri qui: ${APP_USER_URL}`;
+  const invita = (via) => {
+    if (!f.nome.trim() || !f.telefono.trim()) return toast('Inserisci nome e telefono.');
+    const testo = encodeURIComponent(testoInvito);
+    if (via === 'wa') window.open(`https://wa.me/${numeroWa(f.telefono)}?text=${testo}`, '_blank');
+    else window.location.href = `sms:${f.telefono.trim()}?&body=${testo}`;
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,7 +55,12 @@ function Registra() {
         <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
         <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
       </div>
-      <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>
+      <div className="row" style={{ flexWrap: 'wrap', gap: '.5rem' }}>
+        <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>
+        <button type="button" className="btn ghost" onClick={() => invita('wa')}>Invita via WhatsApp</button>
+        <button type="button" className="btn ghost" onClick={() => invita('sms')}>Invita via SMS</button>
+      </div>
+      <p className="muted small" style={{ marginTop: '.5rem' }}>L'invito contiene il link all'app e l'invito ad accedere con il proprio numero.</p>
     </form>
   );
 }

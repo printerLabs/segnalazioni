@@ -158,7 +158,7 @@ function profiloPulito(p = {}) {
     nome: String(p.nome || '').trim(),
     cognome: String(p.cognome || '').trim(),
     eta: p.eta === null || p.eta === undefined || p.eta === '' ? null : Number(p.eta),
-    telefono: String(p.telefono || '').trim(),
+    telefono: p.telefono ? normalizzaTel(p.telefono) : '',
   };
   for (const k of GEO) out[k] = String(p[k] || '');
   return out;
@@ -191,6 +191,7 @@ exports.creaUtenza = onCall(async (req) => {
     throw new HttpsError('permission-denied', 'Operazione non consentita.');
   }
   controlla(role, profilo);
+  if (await telefonoInUso(profilo.telefono)) throw new HttpsError('already-exists', 'Questo numero di telefono è già associato a un\u2019altra utenza.');
 
   let user;
   try {
@@ -225,6 +226,7 @@ exports.aggiornaUtenza = onCall(async (req) => {
   const nuovoRuolo = role || attuale.role || 'utente';
   const finale = { ...attuale, ...(profilo || {}) };
   controlla(nuovoRuolo, finale);
+  if (profilo && await telefonoInUso(profilo.telefono, uid)) throw new HttpsError('already-exists', 'Questo numero di telefono è già associato a un\u2019altra utenza.');
 
   const authUpd = {};
   if (email) authUpd.email = email;
@@ -273,6 +275,13 @@ function normalizzaTel(n) {
 }
 const telValido = (t) => /^\+\d{8,15}$/.test(t);
 
+// Un numero di telefono deve essere unico fra tutte le utenze (utenti, coordinatori, responsabili polizia).
+async function telefonoInUso(telefono, escludiUid) {
+  if (!telefono) return false;
+  const snap = await db.collection('users').where('telefono', '==', telefono).get();
+  return snap.docs.some((d) => d.id !== escludiUid);
+}
+
 // Il responsabile (o l'admin) registra un utente della propria rete: numero, nome, cognome.
 // Regione/provincia/comune/zona vengono prese dal profilo del responsabile che registra.
 exports.registraUtente = onCall(async (req) => {
@@ -298,7 +307,7 @@ exports.registraUtente = onCall(async (req) => {
   let esiste = false;
   try { await admin.auth().getUserByPhoneNumber(telefono); esiste = true; }
   catch (e) { if (e.code !== 'auth/user-not-found') throw authErr(e); }
-  if (esiste) throw new HttpsError('already-exists', 'Questo numero è già registrato.');
+  if (esiste || await telefonoInUso(telefono)) throw new HttpsError('already-exists', 'Questo numero è già registrato.');
 
   const user = await admin.auth().createUser({ phoneNumber: telefono, displayName: `${nome} ${cognome}`.trim() });
   await db.doc(`users/${user.uid}`).set({
@@ -364,6 +373,7 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   if (req.data.telefono !== undefined) {
     nuovoTel = normalizzaTel(req.data.telefono);
     if (!telValido(nuovoTel)) throw new HttpsError('invalid-argument', 'Numero di telefono non valido.');
+    if (await telefonoInUso(nuovoTel, uid)) throw new HttpsError('already-exists', 'Questo numero di telefono è già associato a un\u2019altra utenza.');
     upd.telefono = nuovoTel;
     authUpd.phoneNumber = nuovoTel;
   }
