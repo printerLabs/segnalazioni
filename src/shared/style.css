@@ -318,3 +318,12 @@ body { min-height: 100vh; }
 .avatar-img { border-radius: 50%; object-fit: cover; background: #e6e9ee; }
 .avatar-generico { display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%; background: #e6e9ee; color: #8a94a6; }
+
+/* Avatar zoom (ingrandimento foto) */
+.avatar-img.zoomabile { cursor: zoom-in; }
+.avatar-zoom { position: fixed; inset: 0; z-index: 2100; background: rgba(0,0,0,.85);
+  display: flex; align-items: center; justify-content: center; padding: 1.2rem; cursor: zoom-out; }
+.avatar-zoom img { max-width: 92vw; max-height: 86vh; border-radius: 12px; object-fit: contain; }
+.avatar-zoom-x { position: absolute; top: 1rem; right: 1rem; background: rgba(255,255,255,.15);
+  border: 0; color: #fff; border-radius: 50%; width: 40px; height: 40px; display: inline-flex;
+  align-items: center; justify-content: center; cursor: pointer; }
