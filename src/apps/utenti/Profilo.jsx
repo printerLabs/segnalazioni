@@ -4,7 +4,7 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { Field, errore, toast } from '@shared/ui.jsx';
-import { luogo, idPubblico } from '@shared/stati.js';
+import { idPubblico } from '@shared/stati.js';
 
 const slugNick = (s) => s.trim().toLowerCase();
 
@@ -105,8 +105,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
         <input ref={input} type="file" hidden accept="image/*" onChange={scegli} />
       </div>
       <p className="small" style={{ marginTop: '.75rem' }}>
-        <strong>ID utente: #{idPub}</strong><br />
-        {user.phoneNumber}{luogo(profile || {}) ? ` · ${luogo(profile)}` : ''}
+        <strong>ID utente: #{idPub}</strong>
       </p>
       <Field label="Età (facoltativa)"><input type="number" min="1" max="120" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
       {/* Nickname disattivato per ora (riattivare quando richiesto)
