@@ -42,6 +42,12 @@ export const geoDi = (o = {}) =>
 export const luogo = (o = {}) =>
   [o.zonaNome, o.comuneNome, o.provinciaNome, o.regioneNome].filter(Boolean).join(', ');
 
+// "Area: Comune, Zona" (intestazione app responsabili).
+export const area = (o = {}) => {
+  const parti = [o.comuneNome, o.zonaNome || o.zona].filter(Boolean).join(', ');
+  return parti ? `Area: ${parti}` : '';
+};
+
 // "Comune — Zona: X" per l'intestazione.
 export const comuneZona = (o = {}) => {
   const c = o.comuneNome || '';

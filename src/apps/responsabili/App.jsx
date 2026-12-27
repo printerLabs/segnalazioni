@@ -16,7 +16,7 @@ import { Broadcast } from '@shared/Broadcast.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { attivaPush } from '@shared/push.js';
-import { luogo, perData } from '@shared/stati.js';
+import { area, perData } from '@shared/stati.js';
 
 const MENU = [
   { key: 'messaggi', label: 'Home', Ico: House },
@@ -141,7 +141,7 @@ function Pagine() {
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
   return (
-    <ShellStaff menu={MENU} page={page} onNavigate={vai} sub={zona ? `Zona: ${luogo(profile)}` : null}>
+    <ShellStaff menu={MENU} page={page} onNavigate={vai} sub={zona ? area(profile) : null}>
       {page !== 'account' && !zona && <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>}
       {page === 'messaggi' && zona && <Messaggi zona={zona} onApriPermessi={() => vai('account')} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
