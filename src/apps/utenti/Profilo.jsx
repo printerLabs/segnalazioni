@@ -5,6 +5,7 @@ import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { Field, errore, toast } from '@shared/ui.jsx';
 import { idPubblico } from '@shared/stati.js';
+import { Avatar } from '@shared/Avatar.jsx';
 
 const slugNick = (s) => s.trim().toLowerCase();
 
@@ -31,6 +32,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
   const idPub = idPubblico(user.uid);
   const [file, setFile] = useState(null);
   const [anteprima, setAnteprima] = useState(profile?.avatar || '');
+  const [azzera, setAzzera] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = useRef();
 
@@ -40,8 +42,11 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
     if (!f.type.startsWith('image/')) return toast('Scegli un\u2019immagine.');
     if (f.size > 5 * 1024 * 1024) return toast('Immagine troppo grande (max 5 MB).');
     setFile(f);
+    setAzzera(false);
     setAnteprima(URL.createObjectURL(f));
   };
+
+  const reimposta = () => { setFile(null); setAzzera(true); setAnteprima(''); };
 
   const salva = async (completo) => {
     setBusy(true);
@@ -84,6 +89,8 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
           const r = ref(storage, `avatars/${user.uid}/foto`);
           await uploadBytes(r, file, { contentType: file.type });
           data.avatar = await getDownloadURL(r);
+        } else if (azzera) {
+          data.avatar = '';
         }
       }
       await updateDoc(doc(db, 'users', user.uid), data);
@@ -99,9 +106,9 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
     <form className="card" onSubmit={(e) => { e.preventDefault(); salva(true); }}>
       {completamento && <h2>Completa il profilo</h2>}
       <div className="row" style={{ alignItems: 'center', gap: '1rem' }}>
-        <img src={anteprima || '/icon.svg'} alt="avatar" width="72" height="72"
-          style={{ borderRadius: '50%', objectFit: 'cover', background: '#e6e9ee' }} />
+        <Avatar src={anteprima} size={72} />
         <button type="button" className="btn ghost small" onClick={() => input.current.click()}>Scegli foto</button>
+        <button type="button" className="btn ghost small" onClick={reimposta}>Predefinito</button>
         <input ref={input} type="file" hidden accept="image/*" onChange={scegli} />
       </div>
       <p className="small" style={{ marginTop: '.75rem' }}>

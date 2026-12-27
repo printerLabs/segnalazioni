@@ -19,6 +19,7 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState(null);
   const [anteprima, setAnteprima] = useState('');
+  const [azzera, setAzzera] = useState(false);
   const input = useRef();
 
   useEffect(() => {
@@ -36,8 +37,11 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
     if (!img.type.startsWith('image/')) return toast('Scegli un\u2019immagine.');
     if (img.size > 5 * 1024 * 1024) return toast('Immagine troppo grande (max 5 MB).');
     setFile(img);
+    setAzzera(false);
     setAnteprima(URL.createObjectURL(img));
   };
+
+  const reimposta = () => { setFile(null); setAzzera(true); setAnteprima(''); };
 
   const salva = async (e) => {
     e.preventDefault();
@@ -54,6 +58,8 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
         const r = ref(storage, `avatars/${user.uid}/foto`);
         await uploadBytes(r, file, { contentType: file.type });
         data.avatar = await getDownloadURL(r);
+      } else if (azzera) {
+        data.avatar = '';
       }
       await updateDoc(doc(db, 'users', user.uid), data);
       toast('Dati salvati.');
@@ -68,6 +74,7 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
       <div className="row" style={{ alignItems: 'center', gap: '1rem' }}>
         <Avatar src={anteprima} size={72} />
         <button type="button" className="btn ghost small" onClick={() => input.current.click()}>Scegli foto</button>
+        <button type="button" className="btn ghost small" onClick={reimposta}>Predefinito</button>
         <input ref={input} type="file" hidden accept="image/*" onChange={scegli} />
       </div>
       <p className="muted small">{user.phoneNumber || user.email} · {RUOLI[role]}</p>
