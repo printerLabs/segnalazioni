@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from './auth.jsx';
 import { APP_NOME, STAZIONE_NOME } from './branding.js';
-import { comuneZona } from './stati.js';
+import { comuneZona, idPubblico } from './stati.js';
 import {
   House, Search, Plus, Bell, TriangleAlert, Landmark, User, Users, Bookmark, Settings, X, ShieldCheck,
 } from './icons.jsx';
@@ -28,7 +28,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
       <div className="u-header">
         <div className="u-top">
           <button className="burger" aria-label="Apri menu" onClick={() => setOpen(true)}><span style={{ fontSize: '1.4rem', lineHeight: 1 }}>☰</span></button>
-          <span className="u-greet">Ciao, {profile?.nome || 'utente'}{inizialeCognome(profile)}</span>
+          <span className="u-greet">ID: #{idPubblico(user?.uid)}</span>
           <button className="inst" aria-label={STAZIONE_NOME} title={STAZIONE_NOME} onClick={() => go('comunicazioni')}><ShieldCheck size={28} /></button>
         </div>
         {profile && comuneZona(profile) && (

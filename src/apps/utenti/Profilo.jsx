@@ -4,7 +4,6 @@ import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { db, storage } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { Field, errore, toast } from '@shared/ui.jsx';
-import { PermessiControlli } from '@shared/permessi.jsx';
 import { luogo, idPubblico } from '@shared/stati.js';
 
 const slugNick = (s) => s.trim().toLowerCase();
@@ -27,7 +26,8 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
   const { user, profile } = useAuth();
   const [eta, setEta] = useState(profile?.eta ?? '');
   const [nickname, setNickname] = useState(profile?.nickname || '');
-  const [identita, setIdentita] = useState(profile?.identita === 'id' ? 'id' : 'nome');
+  // Identità fissata a "ID utente" (selezione nascosta). Riattivare la scelta quando richiesto.
+  const identita = 'id';
   const idPub = idPubblico(user.uid);
   const [file, setFile] = useState(null);
   const [anteprima, setAnteprima] = useState(profile?.avatar || '');
@@ -78,7 +78,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
         //   if (profile?.nickname) await deleteDoc(doc(db, 'nickname', slugNick(profile.nickname))).catch(() => {});
         //   data.nickname = '';
         // }
-        data.identita = identita === 'nickname' ? 'nome' : identita;
+        data.identita = 'id'; // default: identificazione tramite ID utente
 
         if (file) {
           const r = ref(storage, `avatars/${user.uid}/foto`);
@@ -105,7 +105,7 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
         <input ref={input} type="file" hidden accept="image/*" onChange={scegli} />
       </div>
       <p className="small" style={{ marginTop: '.75rem' }}>
-        <strong>{profile?.nome} {profile?.cognome}</strong><br />
+        <strong>ID utente: #{idPub}</strong><br />
         {user.phoneNumber}{luogo(profile || {}) ? ` · ${luogo(profile)}` : ''}
       </p>
       <Field label="Età (facoltativa)"><input type="number" min="1" max="120" value={eta} onChange={(e) => setEta(e.target.value)} /></Field>
@@ -115,16 +115,13 @@ export function ProfiloUtente({ completamento = false, onFatto }) {
       </Field>
       */}
 
+      {/* Selezione identità nascosta: default "ID utente". Riattivare quando richiesto.
       <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>
         <div className="gruppo-tit" style={{ marginBottom: '.4rem' }}>Identità visibile nella piattaforma</div>
         <label className={`idscelta${identita === 'nome' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'nome'} onChange={() => setIdentita('nome')} /> Nome e cognome <span className="muted small">({profile?.nome} {profile?.cognome})</span></label>
-        {/* Nickname disattivato per ora
-        <label className={`idscelta${identita === 'nickname' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'nickname'} onChange={() => setIdentita('nickname')} /> Nickname <span className="muted small">({nickname.trim() || '—'})</span></label>
-        */}
         <label className={`idscelta${identita === 'id' ? ' sel' : ''}`}><input type="radio" name="identita" checked={identita === 'id'} onChange={() => setIdentita('id')} /> ID utente <span className="muted small">(#{idPub})</span></label>
       </fieldset>
-
-      <PermessiControlli />
+      */}
 
       <div className="row">
         <button className="btn" disabled={busy}>Salva</button>
