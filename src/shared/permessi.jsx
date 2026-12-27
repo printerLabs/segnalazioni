@@ -69,16 +69,29 @@ export function PermessiControlli() {
 }
 
 // Rileva una nuova versione pubblicata e offre il refresh dell'app.
+// Confronto versioni "a.b.c": >0 se x è più recente di y.
+function cmpVer(x, y) {
+  const a = String(x || '').split('.').map(Number);
+  const b = String(y || '').split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const d = (a[i] || 0) - (b[i] || 0);
+    if (d) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
 export function AggiornaApp() {
   const [nuova, setNuova] = useState(false);
   useEffect(() => {
     let vivo = true;
     const check = async () => {
       try {
-        const r = await fetch('/version.json', { cache: 'no-store' });
+        // Anti-cache: evita che la CDN/il browser servano un version.json stantio.
+        const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!r.ok) return;
         const d = await r.json();
-        if (vivo && d.version && d.version !== __APP__.version) setNuova(true);
+        // Mostra solo se la versione pubblicata è PIÙ RECENTE di quella caricata.
+        if (vivo) setNuova(!!d.version && cmpVer(d.version, __APP__.version) > 0);
       } catch { /* offline: riprova dopo */ }
     };
     check();
@@ -92,7 +105,10 @@ export function AggiornaApp() {
     <div className="aggiorna-banner">
       <RefreshCw size={16} />
       <span>È disponibile una nuova versione dell’app.</span>
-      <button type="button" className="btn small" onClick={() => window.location.reload()}>Aggiorna</button>
+      <button type="button" className="btn small" onClick={async () => {
+        try { if (window.caches) { const k = await caches.keys(); await Promise.all(k.map((n) => caches.delete(n))); } } catch { /* ignora */ }
+        window.location.reload();
+      }}>Aggiorna</button>
     </div>
   );
 }
