@@ -205,23 +205,53 @@ export function PostInstallOverlay() {
   );
 }
 
-// Banner per installare la webapp quando si apre da browser, non già installata.
-// All'apertura mostra una volta la procedura guidata.
+// Modale bloccante mostrato all'apertura da browser (non già installata).
+// Compare a ogni apertura finché l'utente non installa; "Continua nel browser" lo chiude per questa sessione.
+let modaleInstallaChiusa = false;
+export function ModaleInstalla() {
+  const evt = usePromptInstalla();
+  const p = piattaforma();
+  const [mostra, setMostra] = useState(!appInstallata() && !modaleInstallaChiusa);
+  useEffect(() => {
+    if (appInstallata()) setMostra(false);
+  }, []);
+  if (!mostra) return null;
+  const chiudi = () => { modaleInstallaChiusa = true; setMostra(false); };
+  const installa = async () => { const ok = await lanciaInstalla(); if (ok) chiudi(); };
+  return (
+    <div className="post-install">
+      <div className="card" style={{ maxWidth: 420, textAlign: 'left' }}>
+        <div className="hero"><Download size={44} /><h2>Installa l’app</h2></div>
+        <p>Installa <strong>{APP_NOME}</strong> sul telefono per aprirla come un’app e ricevere le notifiche.</p>
+        {evt && <button className="btn" onClick={installa}><Download size={16} /> Installa</button>}
+        {!evt && p.iosSafari && (
+          <ol className="guida">
+            <li>Tocca <strong>Condividi</strong> (quadrato con freccia) nella barra di Safari.</li>
+            <li>Scegli <strong>Aggiungi a schermata Home</strong>.</li>
+            <li>Conferma con <strong>Aggiungi</strong>.</li>
+          </ol>
+        )}
+        {!evt && p.iosAltro && (
+          <p className="small">Apri questo indirizzo con <strong>Safari</strong>, poi <strong>Condividi → Aggiungi a schermata Home</strong>.</p>
+        )}
+        {!evt && !p.ios && (
+          <ol className="guida">
+            <li>Apri il <strong>menu</strong> del browser (⋮).</li>
+            <li>Scegli <strong>Installa app</strong> o <strong>Aggiungi a schermata Home</strong>.</li>
+          </ol>
+        )}
+        <button type="button" className="btn ghost" style={{ marginTop: '.6rem' }} onClick={chiudi}>Continua nel browser</button>
+        <p className="muted small" style={{ marginTop: '.6rem' }}>Dopo l’installazione apri l’app dalla schermata Home del telefono.</p>
+      </div>
+    </div>
+  );
+}
+
+// Banner persistente in pagina: promemoria per installare, con guida a richiesta.
 export function InstallaBanner() {
   const evt = usePromptInstalla();
   const [chiuso, setChiuso] = useState(appInstallata());
   const [guida, setGuida] = useState(false);
-
-  useEffect(() => {
-    if (appInstallata()) { setChiuso(true); return; }
-    // Prima apertura da browser: mostra la guida una volta per dispositivo.
-    try {
-      if (!localStorage.getItem('guidaInstallaVista')) {
-        localStorage.setItem('guidaInstallaVista', '1');
-        setGuida(true);
-      }
-    } catch { /* storage non disponibile */ }
-  }, []);
 
   if (chiuso) return null;
   return (
