@@ -313,3 +313,8 @@ body { min-height: 100vh; }
 .collapse-ico { transition: transform .18s ease; }
 .collapse-ico.aperta { transform: rotate(180deg); }
 .collapse-body { padding: 0 1rem 1rem; }
+
+/* Avatar tondo (foto o generico) */
+.avatar-img { border-radius: 50%; object-fit: cover; background: #e6e9ee; }
+.avatar-generico { display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: #e6e9ee; color: #8a94a6; }

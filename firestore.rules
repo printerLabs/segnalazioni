@@ -11,7 +11,7 @@ service cloud.firestore {
     function mioComune() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.comune; }
     function miaZona() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.zona; }
 
-    function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens']; }
+    function campiProfilo() { return ['nome', 'cognome', 'eta', 'telefono', 'fcmTokens', 'avatar']; }
     // L'utente completa solo questi campi; il resto lo imposta il responsabile.
     function campiUtente() { return ['eta', 'avatar', 'completato', 'fcmTokens', 'nickname', 'identita', 'ultimoAccesso']; }
 

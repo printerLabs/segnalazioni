@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from './firebase.js';
+import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
+import { db, storage } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { GeoSelects } from './Geo.jsx';
 import { PermessiControlli } from './permessi.jsx';
+import { Avatar } from './Avatar.jsx';
 import { Field, errore, toast } from './ui.jsx';
 import { geoDi, luogo, RUOLI } from './stati.js';
 
@@ -15,26 +17,45 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
   const [f, setF] = useState({ nome: '', cognome: '', eta: '', telefono: '' });
   const [geo, setGeo] = useState(geoDi());
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState(null);
+  const [anteprima, setAnteprima] = useState('');
+  const input = useRef();
 
   useEffect(() => {
     if (!profile) return;
     setF({ nome: profile.nome || '', cognome: profile.cognome || '', eta: profile.eta ?? '', telefono: profile.telefono || '' });
     setGeo(geoDi(profile));
+    setAnteprima(profile.avatar || '');
   }, [profile]);
 
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+
+  const scegli = (e) => {
+    const img = e.target.files[0];
+    if (!img) return;
+    if (!img.type.startsWith('image/')) return toast('Scegli un\u2019immagine.');
+    if (img.size > 5 * 1024 * 1024) return toast('Immagine troppo grande (max 5 MB).');
+    setFile(img);
+    setAnteprima(URL.createObjectURL(img));
+  };
 
   const salva = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      await updateDoc(doc(db, 'users', user.uid), {
+      const data = {
         nome: f.nome.trim(),
         cognome: f.cognome.trim(),
         eta: f.eta === '' ? null : Number(f.eta),
         ...(telefonoFisso ? {} : { telefono: f.telefono.trim() }),
         ...(geoModificabile ? geo : {}),
-      });
+      };
+      if (file) {
+        const r = ref(storage, `avatars/${user.uid}/foto`);
+        await uploadBytes(r, file, { contentType: file.type });
+        data.avatar = await getDownloadURL(r);
+      }
+      await updateDoc(doc(db, 'users', user.uid), data);
       toast('Dati salvati.');
     } catch (err) {
       errore(err);
@@ -44,6 +65,11 @@ export function Account({ geoModificabile = false, telefonoFisso = false }) {
 
   return (
     <form className="card" onSubmit={salva}>
+      <div className="row" style={{ alignItems: 'center', gap: '1rem' }}>
+        <Avatar src={anteprima} size={72} />
+        <button type="button" className="btn ghost small" onClick={() => input.current.click()}>Scegli foto</button>
+        <input ref={input} type="file" hidden accept="image/*" onChange={scegli} />
+      </div>
       <p className="muted small">{user.phoneNumber || user.email} · {RUOLI[role]}</p>
       <div className="grid2">
         <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
