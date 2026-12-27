@@ -40,8 +40,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
       <nav className={`drawer ${open ? 'open' : ''}`} aria-hidden={!open}>
         <div className="drawer-head" style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <div>
-            <strong>{profile?.nome} {profile?.cognome}</strong>
-            <div className="small">{comuneZona(profile || {})}</div>
+            <strong style={{ fontSize: '1.25rem', letterSpacing: '.5px' }}>{APP_NOME}</strong>
           </div>
           <button className="icon" style={{ color: '#fff' }} aria-label="Chiudi" onClick={() => setOpen(false)}><X size={20} /></button>
         </div>
