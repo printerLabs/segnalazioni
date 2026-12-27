@@ -80,8 +80,21 @@ function cmpVer(x, y) {
   return 0;
 }
 
+// Svuota le cache e ricarica l'app forzando un URL nuovo (aggira la shell in cache della PWA).
+async function applicaAggiornamento(ver) {
+  try { if (window.caches) { const k = await caches.keys(); await Promise.all(k.map((n) => caches.delete(n))); } } catch { /* ignora */ }
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('v', ver || String(Date.now()));
+    window.location.replace(u.toString());
+  } catch {
+    window.location.reload();
+  }
+}
+
 export function AggiornaApp() {
   const [nuova, setNuova] = useState(false);
+  const [ver, setVer] = useState('');
   useEffect(() => {
     let vivo = true;
     const check = async () => {
@@ -90,8 +103,20 @@ export function AggiornaApp() {
         const r = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
         if (!r.ok) return;
         const d = await r.json();
-        // Mostra solo se la versione pubblicata è PIÙ RECENTE di quella caricata.
-        if (vivo) setNuova(!!d.version && cmpVer(d.version, __APP__.version) > 0);
+        if (!vivo) return;
+        if (d.version && cmpVer(d.version, __APP__.version) > 0) {
+          setVer(d.version);
+          // Aggiornamento automatico una sola volta per sessione; se non basta, mostra il pulsante.
+          const key = `upd:${d.version}`;
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            applicaAggiornamento(d.version);
+          } else {
+            setNuova(true);
+          }
+        } else {
+          setNuova(false);
+        }
       } catch { /* offline: riprova dopo */ }
     };
     check();
@@ -105,10 +130,7 @@ export function AggiornaApp() {
     <div className="aggiorna-banner">
       <RefreshCw size={16} />
       <span>È disponibile una nuova versione dell’app.</span>
-      <button type="button" className="btn small" onClick={async () => {
-        try { if (window.caches) { const k = await caches.keys(); await Promise.all(k.map((n) => caches.delete(n))); } } catch { /* ignora */ }
-        window.location.reload();
-      }}>Aggiorna</button>
+      <button type="button" className="btn small" onClick={() => applicaAggiornamento(ver)}>Aggiorna</button>
     </div>
   );
 }
