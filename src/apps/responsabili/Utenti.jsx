@@ -6,7 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
-import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp } from '@shared/icons.jsx';
+import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown } from '@shared/icons.jsx';
 
 // Numero in formato internazionale senza '+' per wa.me.
 function numeroWa(tel) {
@@ -35,6 +35,7 @@ function invia(via, telefono, testo) {
 }
 
 function Registra() {
+  const [aperta, setAperta] = useState(false);
   const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -46,6 +47,7 @@ function Registra() {
       await callFn('registraUtente', { telefono: f.telefono.trim(), nome: f.nome.trim(), cognome: f.cognome.trim(), eta: f.eta === '' ? null : Number(f.eta) });
       toast('Utente registrato. Comunicagli di accedere con il suo numero.');
       setF({ telefono: '', nome: '', cognome: '', eta: '' });
+      setAperta(false);
     } catch (err) {
       errore(err);
     }
@@ -53,26 +55,32 @@ function Registra() {
   };
 
   return (
-    <form className="card" onSubmit={submit}>
-      <h3 style={{ marginTop: 0 }}>Registra un utente</h3>
-      <p className="muted small">Zona, provincia, comune e regione vengono presi dalla tua utenza.</p>
-      <div className="grid2">
-        <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
-        <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
-        <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
-        <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
-      </div>
-      <button className="btn" disabled={busy}>{busy ? 'Registro…' : 'Registra'}</button>
-    </form>
+    <div className="card collapse">
+      <button type="button" className="collapse-head" onClick={() => setAperta((a) => !a)} aria-expanded={aperta}>
+        <span className="collapse-titolo"><Plus size={18} /> Registra utente</span>
+        <ChevronDown size={18} className={`collapse-ico${aperta ? ' aperta' : ''}`} />
+      </button>
+      {aperta && (
+        <form className="collapse-body" onSubmit={submit}>
+          <p className="muted small">Zona, provincia, comune e regione vengono presi dalla tua utenza.</p>
+          <div className="grid2">
+            <Field label="Nome"><input required value={f.nome} onChange={set('nome')} /></Field>
+            <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
+            <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
+            <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
+          </div>
+          <button className="btn" disabled={busy}>{busy ? 'Salvo…' : 'Salva'}</button>
+        </form>
+      )}
+    </div>
   );
 }
 
-// Stato registrazione utente, mostrato come pallino colorato.
+// Stato registrazione utente: verde = autorizzato, giallo = non ancora autorizzato.
 function statoUtente(u) {
-  if (u.disabled || !u.telefono) return { c: 'rosso', t: 'Errore' };
-  if (!u.deviceId) return { c: 'blu', t: 'Richiesta inviata' };
-  if (!u.completato) return { c: 'giallo', t: 'In autorizzazione' };
-  return { c: 'verde', t: 'Registrato' };
+  return u.completato
+    ? { c: 'verde', t: 'Autorizzato' }
+    : { c: 'giallo', t: 'Non ancora autorizzato' };
 }
 
 function Riga({ u, coordinatore, modello }) {
@@ -153,16 +161,10 @@ export function GestioneUtenti({ zona }) {
   return (
     <>
       <Registra />
-      <h3>Utenti della zona</h3>
+      <h3>Lista utenti</h3>
       <Field label="Cerca per nome, cognome o telefono">
         <input type="search" placeholder="Es. Rossi, Mario, 347…" value={q} onChange={(e) => setQ(e.target.value)} />
       </Field>
-      <div className="legenda-stati small muted">
-        <span><span className="pallino blu" /> Richiesta</span>
-        <span><span className="pallino giallo" /> In autorizzazione</span>
-        <span><span className="pallino verde" /> Registrato</span>
-        <span><span className="pallino rosso" /> Errore</span>
-      </div>
       <Stato loading={loading} error={error} vuoto={!tutti.length}>Nessun utente in questa zona.</Stato>
       {tutti.length > 0 && (lista.length
         ? lista.map((u) => <Riga key={u.id} u={u} coordinatore={coordinatore} modello={modello} />)

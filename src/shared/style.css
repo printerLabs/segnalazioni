@@ -303,3 +303,13 @@ body { min-height: 100vh; }
 .btn-ico.danger { color: #b71c1c; border-color: #f0c4c4; }
 .btn-ico.wa { color: #25d366; }
 .ucard-azioni { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* Card collapse (registrazione utente) */
+.collapse { padding: 0; overflow: hidden; }
+.collapse-head { width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: .5rem; padding: .85rem 1rem; background: none; border: 0; cursor: pointer;
+  font-size: 1rem; font-weight: 600; color: var(--primary); text-align: left; }
+.collapse-titolo { display: inline-flex; align-items: center; gap: .4rem; }
+.collapse-ico { transition: transform .18s ease; }
+.collapse-ico.aperta { transform: rotate(180deg); }
+.collapse-body { padding: 0 1rem 1rem; }
