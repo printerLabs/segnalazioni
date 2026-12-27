@@ -6,6 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
+import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp } from '@shared/icons.jsx';
 
 // Numero in formato internazionale senza '+' per wa.me.
 function numeroWa(tel) {
@@ -106,16 +107,24 @@ function Riga({ u, coordinatore, modello }) {
         </span>
       </div>
       <div className="ucard-azioni">
-        <button className="btn small ghost" onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>WhatsApp</button>
-        <button className="btn small ghost" onClick={() => invia('sms', u.telefono, componiInvito(modello, u, coordinatore))}>SMS</button>
-        <button className="btn small ghost" disabled={busy} onClick={cambiaNumero}>Cambia numero</button>
-        <button className="btn small ghost" disabled={busy || !u.deviceId}
-          onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>
-          Sblocca
-        </button>
-        <button className="btn small danger" disabled={busy}
+        <button type="button" className="btn-ico danger" disabled={busy} title="Scollega (disconnetti)" aria-label="Scollega"
           onClick={() => azione({ disconnetti: true }, 'Utente disconnesso.', 'Disconnettere questo utente?')}>
-          Disconnetti
+          <Unplug size={20} />
+        </button>
+        <button type="button" className="btn-ico" disabled={busy} title="Cambia numero" aria-label="Cambia numero" onClick={cambiaNumero}>
+          <ArrowRightLeft size={20} />
+        </button>
+        <button type="button" className="btn-ico" disabled={busy || !u.deviceId} title="Sblocca dispositivo" aria-label="Sblocca"
+          onClick={() => azione({ sblocca: true }, 'Dispositivo sbloccato. L\u2019utente può accedere da un nuovo telefono.', 'Sbloccare il dispositivo di questo utente?')}>
+          <LockOpen size={20} />
+        </button>
+        <button type="button" className="btn-ico" title="Invia SMS" aria-label="SMS"
+          onClick={() => invia('sms', u.telefono, componiInvito(modello, u, coordinatore))}>
+          <MessageSquare size={20} />
+        </button>
+        <button type="button" className="btn-ico wa" title="Invia WhatsApp" aria-label="WhatsApp"
+          onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>
+          <WhatsApp size={20} />
         </button>
       </div>
     </div>

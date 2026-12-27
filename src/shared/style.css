@@ -293,3 +293,13 @@ body { min-height: 100vh; }
   display: flex; align-items: center; justify-content: center; padding: 1.2rem; }
 .post-install .card { max-width: 380px; text-align: center; }
 .post-install .hero { display: flex; flex-direction: column; align-items: center; gap: .3rem; color: var(--primary); }
+
+/* Pulsanti solo-icona (azioni utente MSR) */
+.btn-ico { display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 10px;
+  background: var(--card, #fff); border: 1px solid var(--bordo, #d7dde5); color: var(--primary); cursor: pointer; }
+.btn-ico:hover:not(:disabled) { background: #eef2f7; }
+.btn-ico:disabled { opacity: .4; cursor: default; }
+.btn-ico.danger { color: #b71c1c; border-color: #f0c4c4; }
+.btn-ico.wa { color: #25d366; }
+.ucard-azioni { display: flex; flex-wrap: wrap; gap: .4rem; }
