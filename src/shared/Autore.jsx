@@ -6,8 +6,9 @@ import { etichettaIdentita } from './stati.js';
 const cache = new Map();
 
 function useAutore(uid) {
-  const [u, setU] = useState(cache.get(uid));
+  const [u, setU] = useState(uid ? cache.get(uid) : null);
   useEffect(() => {
+    if (!uid) { setU(null); return; }
     if (cache.has(uid)) return setU(cache.get(uid));
     let on = true;
     getDoc(doc(db, 'users', uid))
