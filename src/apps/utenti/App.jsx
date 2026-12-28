@@ -27,6 +27,16 @@ function Pagine() {
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
+  // Arrivo da un click sulla notifica push: apri la pagina Avvisi.
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('n') === 'avvisi') {
+      setPage('avvisi');
+      const url = window.location.pathname + window.location.hash;
+      window.history.replaceState(window.history.state, '', url);
+    }
+  }, []);
+
   // Registra l'ultimo accesso (per rilevare utenti inattivi / probabile disinstallazione).
   useEffect(() => { updateDoc(doc(db, 'users', user.uid), { ultimoAccesso: serverTimestamp() }).catch(() => {}); }, [user.uid]);
 

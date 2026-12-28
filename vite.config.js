@@ -44,9 +44,18 @@ firebase.messaging();
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', () => {});
+// Push ricevuta con app chiusa: mostra un pallino sull'icona dell'app.
+self.addEventListener('push', () => {
+  if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
+});
+// Click sulla notifica: pulisce il pallino e apre la pagina avvisi.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => (cs[0] ? cs[0].focus() : self.clients.openWindow('/'))));
+  if (self.navigator && self.navigator.clearAppBadge) self.navigator.clearAppBadge().catch(() => {});
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => {
+    for (const c of cs) { if ('focus' in c) { if (c.navigate) c.navigate('/?n=avvisi'); return c.focus(); } }
+    return self.clients.openWindow('/?n=avvisi');
+  }));
 });
 `;
   const files = {

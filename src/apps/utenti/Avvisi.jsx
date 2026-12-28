@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, getDoc, query, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
@@ -22,9 +22,10 @@ function GruppoCard({ comId, items, onOpen }) {
   const [seg, setSeg] = useState(null);
   const [nuovi, setNuovi] = useState(null); // id non letti catturati all'apertura
 
+  // In ascolto in tempo reale: al cambio di stato la card aggiorna icona, colore e testo da sola.
   useEffect(() => {
-    if (!comId) return;
-    getDoc(doc(db, 'comunicazioni', comId)).then((s) => setSeg(s.exists() ? s.data() : null)).catch(() => {});
+    if (!comId) return undefined;
+    return onSnapshot(doc(db, 'comunicazioni', comId), (s) => setSeg(s.exists() ? s.data() : null), () => {});
   }, [comId]);
 
   const nonLetti = items.filter((a) => !a.letto).length;
@@ -108,7 +109,7 @@ export function Avvisi({ onOpen }) {
         items: [...items].sort(perData),
         ultima: Math.max(...items.map((x) => x.createdAt?.toMillis?.() ?? 0)),
       }))
-      .sort((a, b) => b.ultima - a.ultima);
+      .sort((a, b) => a.ultima - b.ultima);
   }, [docs]);
 
   const cancellaTutti = async () => {

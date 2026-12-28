@@ -9,6 +9,12 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
 }
 
+// All'apertura o al ritorno in primo piano azzera il pallino sull'icona dell'app.
+const pulisciBadge = () => { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); };
+pulisciBadge();
+window.addEventListener('focus', pulisciBadge);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pulisciBadge(); });
+
 createRoot(document.getElementById('root')).render(
   <AuthProvider>
     <App />
