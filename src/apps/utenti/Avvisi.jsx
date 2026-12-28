@@ -31,9 +31,12 @@ function GruppoCard({ comId, items, onOpen }) {
 
   const mostraDot = (a) => (nuovi ? nuovi.has(a.id) : !a.letto);
   const titolo = comId ? `Segnalazione${seg?.numero != null ? ` #${seg.numero}` : ''}` : 'Avvisi generali';
+  const classe = seg?.stato === 'chiuso' ? ' av-chiuso'
+    : seg?.stato === 'rifiutato' ? ' av-rifiutato'
+      : (comId && seg?.stato) ? ' av-aperto' : '';
 
   return (
-    <article className="card collapse">
+    <article className={`card collapse${classe}`}>
       <button type="button" className="collapse-head" onClick={apri} aria-expanded={aperta}>
         <span className="collapse-titolo">
           {nonLetti > 0 && <span className="pallino rosso" aria-label="Nuovi messaggi" />}
