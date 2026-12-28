@@ -260,7 +260,7 @@ body { min-height: 100vh; }
 .legenda-stati span { display: inline-flex; align-items: center; gap: .3rem; }
 
 /* ID autore rivelabile (staff): tap mostra nome e cognome */
-.rivela { text-decoration: underline dotted; cursor: pointer; }
+.rivela { text-decoration: underline; cursor: pointer; }
 
 /* Warning permessi in home */
 .avviso-permessi { display: flex; align-items: center; gap: .5rem; width: 100%; text-align: left;
