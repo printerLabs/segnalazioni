@@ -31,9 +31,18 @@ function GruppoCard({ comId, items, onOpen }) {
 
   const mostraDot = (a) => (nuovi ? nuovi.has(a.id) : !a.letto);
   const titolo = comId ? `Segnalazione${seg?.numero != null ? ` #${seg.numero}` : ''}` : 'Avvisi generali';
-  const classe = seg?.stato === 'chiuso' ? ' av-chiuso'
-    : seg?.stato === 'rifiutato' ? ' av-rifiutato'
-      : (comId && seg?.stato) ? ' av-aperto' : '';
+
+  // Stato: preferisci quello letto dalla segnalazione; in mancanza, deducilo dagli avvisi del gruppo.
+  const statoDaAvvisi = () => {
+    const titoli = items.map((a) => (a.titolo || '').toLowerCase());
+    if (titoli.some((t) => t.includes('chiusa'))) return 'chiuso';
+    if (titoli.some((t) => t.includes('rifiutata'))) return 'rifiutato';
+    return null;
+  };
+  const stato = seg?.stato || (comId ? statoDaAvvisi() : null);
+  const classe = stato === 'chiuso' ? ' av-chiuso'
+    : stato === 'rifiutato' ? ' av-rifiutato'
+      : (comId && stato) ? ' av-aperto' : '';
 
   return (
     <article className={`card collapse${classe}`}>
