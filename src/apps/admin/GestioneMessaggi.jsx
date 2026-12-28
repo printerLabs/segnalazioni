@@ -5,7 +5,11 @@ import { useQuery } from '@shared/hooks.js';
 import { Allegati, Stato, errore, toast } from '@shared/ui.jsx';
 import { AutoreNome, IdRivela } from '@shared/Autore.jsx';
 import { dataBreve } from '@shared/stati.js';
+import { STAZIONE_NOME } from '@shared/branding.js';
 import { Trash2, ChevronDown } from '@shared/icons.jsx';
+
+// Ruolo del mittente di un messaggio in chat.
+const NOMI_DA = { utente: 'Utente', zona: 'Responsabile', sipol: STAZIONE_NOME };
 
 // Chat di una segnalazione (sola lettura, per l'admin).
 function ChatAdmin({ comId }) {
@@ -20,7 +24,11 @@ function ChatAdmin({ comId }) {
     <div className="chat-admin">
       {docs.map((m) => (
         <div key={m.id} className="chat-admin-riga">
-          <div className="small muted"><strong><AutoreNome uid={m.uid} staff /></strong> · {dataBreve(m.createdAt)} · id: {m.id}</div>
+          <div className="small muted">
+            <strong>{NOMI_DA[m.da] || m.da || 'Sconosciuto'}</strong>
+            {m.autoreUid ? <> · <IdRivela uid={m.autoreUid} /></> : null}
+            {' · '}{dataBreve(m.createdAt)} · id: {m.id}
+          </div>
           {m.testo && <div>{m.testo}</div>}
           <Allegati items={m.allegati} />
         </div>
