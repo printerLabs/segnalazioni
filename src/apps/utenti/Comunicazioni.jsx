@@ -6,7 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { Allegati, Field, Stato } from '@shared/ui.jsx';
 import { STAZIONE_NOME } from '@shared/branding.js';
 import { dataIt } from '@shared/stati.js';
-import { MapPin, Trash2 } from '@shared/icons.jsx';
+import { MapPin, Trash2, Search, ChevronDown } from '@shared/icons.jsx';
 
 const CHIAVE_NASCOSTI = 'comNascosti';
 const leggiNascosti = () => { try { return JSON.parse(localStorage.getItem(CHIAVE_NASCOSTI) || '[]'); } catch { return []; } };
@@ -22,6 +22,7 @@ export function Comunicazioni() {
   const [dal, setDal] = useState('');
   const [al, setAl] = useState('');
   const [fz, setFz] = useState('');
+  const [apertaCerca, setApertaCerca] = useState(false);
   const [nascosti, setNascosti] = useState(leggiNascosti);
 
   const nascondi = (id) => {
@@ -66,24 +67,32 @@ export function Comunicazioni() {
       <h2>Comunicazioni</h2>
       <p className="muted small">Avvisi e interventi conclusi nel tuo comune e nella tua zona.</p>
 
-      <div className="card">
-        <Field label="Cerca nel testo">
-          <input type="search" placeholder="Parola, evento, mittente…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </Field>
-        <div className="grid2">
-          <Field label="Dal"><input type="date" value={dal} onChange={(e) => setDal(e.target.value)} /></Field>
-          <Field label="Al"><input type="date" value={al} onChange={(e) => setAl(e.target.value)} /></Field>
-        </div>
-        {zone.length > 0 && (
-          <Field label="Zona">
-            <select value={fz} onChange={(e) => setFz(e.target.value)}>
-              <option value="">Tutte</option>
-              {zone.map((z) => <option key={z} value={z}>{z}</option>)}
-            </select>
-          </Field>
-        )}
-        {filtriAttivi && (
-          <button type="button" className="btn ghost small" onClick={() => { setQ(''); setDal(''); setAl(''); setFz(''); }}>Azzera filtri</button>
+      <div className="card collapse">
+        <button type="button" className="collapse-head" onClick={() => setApertaCerca((a) => !a)} aria-expanded={apertaCerca}>
+          <span className="collapse-titolo"><Search size={18} /> Cerca{filtriAttivi ? ' (filtri attivi)' : ''}</span>
+          <ChevronDown size={18} className={`collapse-ico${apertaCerca ? ' aperta' : ''}`} />
+        </button>
+        {apertaCerca && (
+          <div className="collapse-body">
+            <Field label="Cerca nel testo">
+              <input type="search" placeholder="Parola, evento, mittente…" value={q} onChange={(e) => setQ(e.target.value)} />
+            </Field>
+            <div className="grid2">
+              <Field label="Dal"><input type="date" value={dal} onChange={(e) => setDal(e.target.value)} /></Field>
+              <Field label="Al"><input type="date" value={al} onChange={(e) => setAl(e.target.value)} /></Field>
+            </div>
+            {zone.length > 0 && (
+              <Field label="Zona">
+                <select value={fz} onChange={(e) => setFz(e.target.value)}>
+                  <option value="">Tutte</option>
+                  {zone.map((z) => <option key={z} value={z}>{z}</option>)}
+                </select>
+              </Field>
+            )}
+            {filtriAttivi && (
+              <button type="button" className="btn ghost small" onClick={() => { setQ(''); setDal(''); setAl(''); setFz(''); }}>Azzera filtri</button>
+            )}
+          </div>
         )}
       </div>
 
