@@ -328,3 +328,8 @@ body { min-height: 100vh; }
 .avatar-zoom-x { position: absolute; top: 1rem; right: 1rem; background: rgba(255,255,255,.15);
   border: 0; color: #fff; border-radius: 50%; width: 40px; height: 40px; display: inline-flex;
   align-items: center; justify-content: center; cursor: pointer; }
+
+/* Collapse sottotitolo + chat admin */
+.collapse-sub { padding: 0 1rem .4rem; }
+.chat-admin { display: flex; flex-direction: column; gap: .5rem; }
+.chat-admin-riga { background: #f2f4f7; border-radius: 8px; padding: .5rem .6rem; }

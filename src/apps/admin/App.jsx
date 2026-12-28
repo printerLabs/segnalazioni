@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { collection, deleteDoc, doc } from 'firebase/firestore';
+import { collection } from 'firebase/firestore';
 import { callFn, db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
@@ -20,6 +20,7 @@ import { Motivazioni } from './Motivazioni.jsx';
 import { Viabilita } from './Viabilita.jsx';
 import { NumeriUtili } from './NumeriUtili.jsx';
 import { TestoInviti } from './TestoInviti.jsx';
+import { GestioneMessaggi } from './GestioneMessaggi.jsx';
 
 const MENU = [
   { key: 'utenze', label: 'Utenze', Ico: Users },
@@ -30,7 +31,7 @@ const MENU = [
   { key: 'viabilita', label: 'Tipo via', Ico: MapPin },
   { key: 'numeri', label: 'Numeri', Ico: Phone },
   { key: 'inviti', label: 'Inviti', Ico: Send },
-  { key: 'pulizia', label: 'Pulizia', Ico: Trash2 },
+  { key: 'messaggi', label: 'Gestione messaggi', Ico: Trash2 },
   { key: 'account', label: 'Account', Ico: User },
 ];
 const TUTTI_RUOLI = Object.keys(RUOLI);
@@ -113,36 +114,6 @@ function Utenze() {
   );
 }
 
-// Pulizia: elenco di tutte le segnalazioni, con eliminazione definitiva.
-// Le voci di vecchio formato (senza evento o stato) sono evidenziate.
-function Pulizia() {
-  const { docs, loading, error } = useQuery(() => collection(db, 'comunicazioni'), []);
-  const lista = [...docs].sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  const vecchio = (c) => !c.evento || !c.stato;
-  const elimina = async (c) => {
-    if (!window.confirm('Eliminare definitivamente questa segnalazione? L\u2019operazione non \u00e8 reversibile.')) return;
-    try { await deleteDoc(doc(db, 'comunicazioni', c.id)); toast('Segnalazione eliminata.'); }
-    catch (err) { errore(err); }
-  };
-  return (
-    <>
-      <p className="muted small">Tutte le segnalazioni nel database. Le voci evidenziate sono di vecchio formato.</p>
-      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => (
-        <article key={c.id} className="card" style={vecchio(c) ? { borderColor: '#c62828' } : null}>
-          <strong>{c.evento || '(vecchio formato)'}</strong>
-          <div className="muted small">{dataBreve(c.createdAt)} · stato: {c.stato || '\u2014'} · zona: {c.zona || '\u2014'}</div>
-          {c.testo && <div className="muted small">{c.testo}</div>}
-          <div className="small">id: {c.id}</div>
-          <div style={{ marginTop: '.5rem' }}>
-            <button className="btn small danger" onClick={() => elimina(c)}>Elimina</button>
-          </div>
-        </article>
-      ))}
-    </>
-  );
-}
-
 function Pagine() {
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('utenze');
   return (
@@ -155,7 +126,7 @@ function Pagine() {
       {page === 'viabilita' && <Viabilita />}
       {page === 'numeri' && <NumeriUtili />}
       {page === 'inviti' && <TestoInviti />}
-      {page === 'pulizia' && <Pulizia />}
+      {page === 'messaggi' && <GestioneMessaggi />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>
