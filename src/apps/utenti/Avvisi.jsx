@@ -5,7 +5,7 @@ import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Stato, errore } from '@shared/ui.jsx';
 import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX } from '@shared/icons.jsx';
-import { dataIt, dataBreve, perData, idPubblico } from '@shared/stati.js';
+import { dataIt, dataBreve, idPubblico } from '@shared/stati.js';
 
 // Icona di stato: aperto (giallo), chiuso (verde), rifiutato (rosso).
 function StatoIco({ stato }) {
@@ -103,7 +103,7 @@ export function Avvisi({ onOpen }) {
     return [...m.entries()]
       .map(([k, items]) => ({
         comId: k === '__altro__' ? null : k,
-        items: [...items].sort(perData),
+        items: [...items].sort((x, y) => (x.createdAt?.toMillis?.() ?? 0) - (y.createdAt?.toMillis?.() ?? 0)),
         ultima: Math.max(...items.map((x) => x.createdAt?.toMillis?.() ?? 0)),
       }))
       .sort((a, b) => a.ultima - b.ultima);
