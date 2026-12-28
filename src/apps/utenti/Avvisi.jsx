@@ -20,7 +20,6 @@ function StatoIco({ stato }) {
 function GruppoCard({ comId, items, onOpen }) {
   const [aperta, setAperta] = useState(false);
   const [seg, setSeg] = useState(null);
-  const [nuovi, setNuovi] = useState(null); // id non letti catturati all'apertura
 
   // In ascolto in tempo reale: al cambio di stato la card aggiorna icona, colore e testo da sola.
   useEffect(() => {
@@ -33,13 +32,11 @@ function GruppoCard({ comId, items, onOpen }) {
   const apri = () => {
     const prossima = !aperta;
     setAperta(prossima);
-    if (prossima && nuovi === null) {
-      setNuovi(new Set(items.filter((a) => !a.letto).map((a) => a.id)));
-      for (const a of items) if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {});
-    }
+    // All'apertura segna letti gli avvisi del gruppo: i pallini rossi spariscono.
+    if (prossima) for (const a of items) if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {});
   };
 
-  const mostraDot = (a) => (nuovi ? nuovi.has(a.id) : !a.letto);
+  const mostraDot = (a) => !a.letto;
   const titolo = comId ? (seg?.evento || 'Segnalazione') : 'Avvisi generali';
 
   // Stato: preferisci quello letto dalla segnalazione; in mancanza, deducilo dagli avvisi del gruppo.
