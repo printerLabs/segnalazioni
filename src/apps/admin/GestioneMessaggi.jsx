@@ -3,7 +3,7 @@ import { collection, deleteDoc, doc, orderBy, query } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useQuery } from '@shared/hooks.js';
 import { Allegati, Stato, errore, toast } from '@shared/ui.jsx';
-import { AutoreNome } from '@shared/Autore.jsx';
+import { AutoreNome, IdRivela } from '@shared/Autore.jsx';
 import { dataBreve } from '@shared/stati.js';
 import { Trash2, ChevronDown } from '@shared/icons.jsx';
 
@@ -46,7 +46,7 @@ function MessaggioCard({ c }) {
       <div className="collapse-sub muted small">{dataBreve(c.createdAt)} · stato: {c.stato || '\u2014'}</div>
       {aperta && (
         <div className="collapse-body">
-          <div className="small"><strong>Mittente:</strong> <AutoreNome uid={c.uid} staff /> <span className="muted">({c.uid || '\u2014'})</span></div>
+          <div className="small"><strong>Mittente:</strong> <IdRivela uid={c.uid} /> <span className="muted">(tap per nome e cognome)</span></div>
           <div className="small"><strong>Destinatari:</strong> Zona {c.zonaNome || c.zona || '\u2014'} · Comune {c.comuneNome || c.comune || '\u2014'}</div>
           {c.responsabileUid && <div className="small">Responsabile: <AutoreNome uid={c.responsabileUid} staff /> <span className="muted">({c.responsabileUid})</span></div>}
           {c.stazioneUid && <div className="small">Stazione: <AutoreNome uid={c.stazioneUid} staff /> <span className="muted">({c.stazioneUid})</span></div>}
