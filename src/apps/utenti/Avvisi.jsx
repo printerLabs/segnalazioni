@@ -4,8 +4,17 @@ import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Stato, errore } from '@shared/ui.jsx';
-import { ChevronDown, ChevronRight, Trash2 } from '@shared/icons.jsx';
-import { dataIt, dataBreve, perData } from '@shared/stati.js';
+import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX } from '@shared/icons.jsx';
+import { dataIt, dataBreve, perData, idPubblico } from '@shared/stati.js';
+
+// Icona di stato: aperto (giallo), chiuso (verde), rifiutato (rosso).
+function StatoIco({ stato }) {
+  if (!stato) return null;
+  const I = stato === 'chiuso' ? CircleCheck : stato === 'rifiutato' ? CircleX : Clock;
+  const cls = stato === 'chiuso' ? 'ico-verde' : stato === 'rifiutato' ? 'ico-rosso' : 'ico-giallo';
+  const et = stato === 'chiuso' ? 'Chiusa' : stato === 'rifiutato' ? 'Rifiutata' : 'Aperta';
+  return <span className={`stato-ico ${cls}`} title={et} aria-label={et}><I size={18} /></span>;
+}
 
 // Un gruppo = tutti gli avvisi di una segnalazione, in card collapse.
 function GruppoCard({ comId, items, onOpen }) {
@@ -49,12 +58,15 @@ function GruppoCard({ comId, items, onOpen }) {
       <button type="button" className="collapse-head" onClick={apri} aria-expanded={aperta}>
         <span className="collapse-titolo">
           {nonLetti > 0 && <span className="pallino rosso" aria-label="Nuovi messaggi" />}
+          {comId && <StatoIco stato={stato} />}
           {titolo}
         </span>
         <ChevronDown size={18} className={`collapse-ico${aperta ? ' aperta' : ''}`} />
       </button>
-      {comId && seg?.createdAt && (
-        <div className="collapse-sub muted small">{dataBreve(seg.createdAt)}{seg?.evento ? ` · ${seg.evento}` : ''}</div>
+      {comId && (
+        <div className="collapse-sub muted small">
+          id: {idPubblico(comId)}{seg?.createdAt ? ` · ${dataBreve(seg.createdAt)}` : ''}{seg?.evento ? ` · ${seg.evento}` : ''}
+        </div>
       )}
       {aperta && (
         <div className="collapse-body">

@@ -343,3 +343,9 @@ body { min-height: 100vh; }
 .av-aperto { border-left: 5px solid #f9a825; background: #fffdf5; }
 .av-chiuso { border-left: 5px solid #2e7d32; background: #f4fbf5; }
 .av-rifiutato { border-left: 5px solid #c62828; background: #fdf5f5; }
+
+/* Icona stato segnalazione (avvisi) */
+.stato-ico { display: inline-flex; align-items: center; }
+.stato-ico.ico-verde { color: #2e7d32; }
+.stato-ico.ico-rosso { color: #c62828; }
+.stato-ico.ico-giallo { color: #f9a825; }
