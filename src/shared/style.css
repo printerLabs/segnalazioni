@@ -333,3 +333,8 @@ body { min-height: 100vh; }
 .collapse-sub { padding: 0 1rem .4rem; }
 .chat-admin { display: flex; flex-direction: column; gap: .5rem; }
 .chat-admin-riga { background: #f2f4f7; border-radius: 8px; padding: .5rem .6rem; }
+
+/* Avvisi raggruppati */
+.avviso-riga { padding: .5rem 0; border-top: 1px solid #eef1f5; }
+.avviso-riga:first-child { border-top: 0; }
+.avviso-top { display: flex; align-items: center; gap: .4rem; }

@@ -1,20 +1,90 @@
-import { useEffect } from 'react';
-import { collection, doc, query, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { useEffect, useMemo, useState } from 'react';
+import { collection, doc, getDoc, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Stato, errore } from '@shared/ui.jsx';
-import { Bell, ChevronRight, Trash2 } from '@shared/icons.jsx';
-import { dataIt, perData } from '@shared/stati.js';
+import { ChevronDown, ChevronRight, Trash2 } from '@shared/icons.jsx';
+import { dataIt, dataBreve, perData } from '@shared/stati.js';
+
+// Un gruppo = tutti gli avvisi di una segnalazione, in card collapse.
+function GruppoCard({ comId, items, onOpen }) {
+  const [aperta, setAperta] = useState(false);
+  const [seg, setSeg] = useState(null);
+  const [nuovi, setNuovi] = useState(null); // id non letti catturati all'apertura
+
+  useEffect(() => {
+    if (!comId) return;
+    getDoc(doc(db, 'comunicazioni', comId)).then((s) => setSeg(s.exists() ? s.data() : null)).catch(() => {});
+  }, [comId]);
+
+  const nonLetti = items.filter((a) => !a.letto).length;
+
+  const apri = () => {
+    const prossima = !aperta;
+    setAperta(prossima);
+    if (prossima && nuovi === null) {
+      setNuovi(new Set(items.filter((a) => !a.letto).map((a) => a.id)));
+      for (const a of items) if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {});
+    }
+  };
+
+  const mostraDot = (a) => (nuovi ? nuovi.has(a.id) : !a.letto);
+  const titolo = comId ? `Segnalazione${seg?.numero != null ? ` #${seg.numero}` : ''}` : 'Avvisi generali';
+
+  return (
+    <article className="card collapse">
+      <button type="button" className="collapse-head" onClick={apri} aria-expanded={aperta}>
+        <span className="collapse-titolo">
+          {nonLetti > 0 && <span className="pallino rosso" aria-label="Nuovi messaggi" />}
+          {titolo}
+        </span>
+        <ChevronDown size={18} className={`collapse-ico${aperta ? ' aperta' : ''}`} />
+      </button>
+      {comId && seg?.createdAt && (
+        <div className="collapse-sub muted small">{dataBreve(seg.createdAt)}{seg?.evento ? ` · ${seg.evento}` : ''}</div>
+      )}
+      {aperta && (
+        <div className="collapse-body">
+          {items.map((a) => (
+            <div key={a.id} className="avviso-riga">
+              <div className="avviso-top">
+                {mostraDot(a) && <span className="pallino rosso" aria-label="Non letto" />}
+                <strong>{a.titolo}</strong>
+              </div>
+              {a.testo && <div className="small">{a.testo}</div>}
+              <div className="small muted">{dataIt(a.createdAt)}</div>
+            </div>
+          ))}
+          {comId && (
+            <button className="btn small ghost" style={{ marginTop: '.4rem' }} onClick={() => onOpen(comId)}>
+              Apri segnalazione <ChevronRight size={14} />
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
 
 export function Avvisi({ onOpen }) {
   const { user } = useAuth();
   const { docs, loading, error } = useQuery(() => query(collection(db, 'avvisi'), where('destUid', '==', user.uid)), [user.uid]);
-  const lista = [...docs].sort(perData);
 
-  // Segna come letti gli avvisi non letti alla visualizzazione.
-  useEffect(() => {
-    for (const a of docs) if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {});
+  const gruppi = useMemo(() => {
+    const m = new Map();
+    for (const a of docs) {
+      const k = a.comId || '__altro__';
+      if (!m.has(k)) m.set(k, []);
+      m.get(k).push(a);
+    }
+    return [...m.entries()]
+      .map(([k, items]) => ({
+        comId: k === '__altro__' ? null : k,
+        items: [...items].sort(perData),
+        ultima: Math.max(...items.map((x) => x.createdAt?.toMillis?.() ?? 0)),
+      }))
+      .sort((a, b) => b.ultima - a.ultima);
   }, [docs]);
 
   const cancellaTutti = async () => {
@@ -30,22 +100,12 @@ export function Avvisi({ onOpen }) {
     <>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <h2 style={{ margin: 0 }}>Avvisi</h2>
-        {lista.length > 0 && (
+        {gruppi.length > 0 && (
           <button className="btn small ghost" onClick={cancellaTutti}><Trash2 size={16} /> Cancella tutti</button>
         )}
       </div>
-      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessun avviso.</Stato>
-      {lista.map((a) => (
-        <button key={a.id} className="listrow" onClick={() => a.comId && onOpen(a.comId)}>
-          <span className="ico"><Bell size={20} /></span>
-          <span className="main">
-            <span className="t">{a.titolo}</span>
-            <span className="s">{a.testo}</span>
-            <span className="s">{dataIt(a.createdAt)}</span>
-          </span>
-          {a.comId && <ChevronRight size={18} color="#b8c0cc" />}
-        </button>
-      ))}
+      <Stato loading={loading} error={error} vuoto={!gruppi.length}>Nessun avviso.</Stato>
+      {gruppi.map((g) => <GruppoCard key={g.comId || '__altro__'} comId={g.comId} items={g.items} onOpen={onOpen} />)}
     </>
   );
 }
