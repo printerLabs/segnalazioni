@@ -349,3 +349,6 @@ body { min-height: 100vh; }
 .stato-ico.ico-verde { color: #2e7d32; }
 .stato-ico.ico-rosso { color: #c62828; }
 .stato-ico.ico-giallo { color: #f9a825; }
+
+/* Icona stato con testo (avvisi) */
+.stato-ico { gap: .25rem; font-weight: 600; font-size: .85rem; }

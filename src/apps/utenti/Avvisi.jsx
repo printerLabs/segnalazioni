@@ -12,8 +12,8 @@ function StatoIco({ stato }) {
   if (!stato) return null;
   const I = stato === 'chiuso' ? CircleCheck : stato === 'rifiutato' ? CircleX : Clock;
   const cls = stato === 'chiuso' ? 'ico-verde' : stato === 'rifiutato' ? 'ico-rosso' : 'ico-giallo';
-  const et = stato === 'chiuso' ? 'Chiusa' : stato === 'rifiutato' ? 'Rifiutata' : 'Aperta';
-  return <span className={`stato-ico ${cls}`} title={et} aria-label={et}><I size={18} /></span>;
+  const et = stato === 'chiuso' ? 'Chiuso' : stato === 'rifiutato' ? 'Rifiutato' : 'Aperto';
+  return <span className={`stato-ico ${cls}`}><I size={18} /> {et}</span>;
 }
 
 // Un gruppo = tutti gli avvisi di una segnalazione, in card collapse.
@@ -39,7 +39,7 @@ function GruppoCard({ comId, items, onOpen }) {
   };
 
   const mostraDot = (a) => (nuovi ? nuovi.has(a.id) : !a.letto);
-  const titolo = comId ? `Segnalazione${seg?.numero != null ? ` #${seg.numero}` : ''}` : 'Avvisi generali';
+  const titolo = comId ? (seg?.evento || 'Segnalazione') : 'Avvisi generali';
 
   // Stato: preferisci quello letto dalla segnalazione; in mancanza, deducilo dagli avvisi del gruppo.
   const statoDaAvvisi = () => {
@@ -59,13 +59,13 @@ function GruppoCard({ comId, items, onOpen }) {
         <span className="collapse-titolo">
           {nonLetti > 0 && <span className="pallino rosso" aria-label="Nuovi messaggi" />}
           {comId && <StatoIco stato={stato} />}
-          {titolo}
+          <strong>{titolo}</strong>
         </span>
         <ChevronDown size={18} className={`collapse-ico${aperta ? ' aperta' : ''}`} />
       </button>
       {comId && (
         <div className="collapse-sub muted small">
-          id: {idPubblico(comId)}{seg?.createdAt ? ` · ${dataBreve(seg.createdAt)}` : ''}{seg?.evento ? ` · ${seg.evento}` : ''}
+          id: {idPubblico(comId)}{seg?.createdAt ? ` · ${dataBreve(seg.createdAt)}` : ''}
         </div>
       )}
       {aperta && (
