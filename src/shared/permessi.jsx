@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { attivaPush } from './push.js';
@@ -45,14 +45,7 @@ export function PermessiControlli() {
     if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo.');
     toast('Richiesta posizione…');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGps('granted');
-        salvaUtente({
-          permGps: 'granted',
-          posizione: { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0), at: serverTimestamp() },
-        });
-        toast('Posizione autorizzata e rilevata.');
-      },
+      () => { setGps('granted'); salvaUtente({ permGps: 'granted' }); toast('Posizione autorizzata.'); },
       (err) => { const st = err.code === 1 ? 'denied' : 'prompt'; setGps(st); salvaUtente({ permGps: st }); toast('Permesso posizione negato.'); },
       { enableHighAccuracy: true, timeout: 10000 }
     );

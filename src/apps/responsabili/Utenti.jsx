@@ -121,12 +121,6 @@ function Riga({ u, coordinatore, modello }) {
       <div className="ucard-top">
         <span className={`pallino ${s.c}`} title={s.t} aria-label={s.t} />
         <strong>{u.cognome} {u.nome}</strong>
-        {u.posizione?.lat != null && (
-          <a className="geo-link" href={`https://www.google.com/maps?q=${u.posizione.lat},${u.posizione.lng}`} target="_blank" rel="noreferrer"
-            title={`Posizione rilevata${u.posizione.acc ? ` (±${u.posizione.acc} m)` : ''}`}>
-            <MapPin size={14} /> {u.posizione.lat.toFixed(4)}, {u.posizione.lng.toFixed(4)}
-          </a>
-        )}
         {probabileDisinstallazione(u) && <span className="chip-inattivo" title="Nessuna notifica attiva e inattivo da oltre 30 giorni">probabile disinstallazione</span>}
         <span className="muted small">{u.telefono} · {u.deviceId ? 'Collegato' : 'Libero'}
           {giorniDaAccesso(u) != null ? ` · ultimo accesso ${giorniDaAccesso(u)}g fa` : (u.deviceId ? ' · accesso non registrato' : '')}
@@ -164,7 +158,7 @@ function Riga({ u, coordinatore, modello }) {
           : `${lp.via} ${lp.numero || ''}, ${lp.comune || ''}, Italia`;
         return (
           <div className="small" style={{ marginTop: '.4rem' }}>
-            <strong>Luogo protetto:</strong> {lp.via} {lp.numero} · {lp.comune} · {' '}
+            <strong>Luogo protetto:</strong> {lp.via} {lp.numero} · {' '}
             <a className="geo-link" href={`https://www.google.com/maps?q=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">
               <MapPin size={14} /> {lp.lat != null ? `${lp.lat.toFixed(4)}, ${lp.lng.toFixed(4)}` : 'apri mappa'}
             </a>
