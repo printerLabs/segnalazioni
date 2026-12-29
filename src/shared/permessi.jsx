@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { db } from './firebase.js';
 import { useAuth } from './auth.jsx';
 import { attivaPush } from './push.js';
 import { errore, toast } from './ui.jsx';
@@ -30,25 +32,49 @@ export function permessiMancanti({ gps, notif }) {
 
 // Pulsanti di verifica/attivazione permessi (profilo utente e account staff).
 export function PermessiControlli() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const { gps, setGps, notif, setNotif } = usePermessi();
+
+  // Memorizza stato permessi e posizione sul profilo utente (solo ruolo utente).
+  const salvaUtente = (dati) => {
+    if (role !== 'utente' || !user?.uid) return;
+    updateDoc(doc(db, 'users', user.uid), dati).catch(() => {});
+  };
 
   const chiediGps = () => {
     if (!navigator.geolocation) return toast('Posizione non disponibile su questo dispositivo.');
     toast('Richiesta posizione…');
     navigator.geolocation.getCurrentPosition(
-      () => { setGps('granted'); toast('Posizione autorizzata.'); },
-      (err) => { setGps(err.code === 1 ? 'denied' : 'prompt'); toast('Permesso posizione negato.'); },
+      (pos) => {
+        setGps('granted');
+        salvaUtente({
+          permGps: 'granted',
+          posizione: { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: Math.round(pos.coords.accuracy || 0), at: serverTimestamp() },
+        });
+        toast('Posizione autorizzata e rilevata.');
+      },
+      (err) => { const st = err.code === 1 ? 'denied' : 'prompt'; setGps(st); salvaUtente({ permGps: st }); toast('Permesso posizione negato.'); },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
   const chiediNotif = async () => {
     try {
       const r = await attivaPush(user.uid, true);
-      setNotif(typeof Notification !== 'undefined' ? Notification.permission : 'unsupported');
+      const st = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+      setNotif(st);
+      salvaUtente({ permNotifiche: st });
       toast(r === 'granted' ? 'Notifiche attive.' : r === 'non-supportato' ? 'Notifiche non supportate su questo browser.' : 'Permesso notifiche negato.');
     } catch (err) { errore(err); }
   };
+
+  // Allinea lo stato memorizzato quando l'utente apre la pagina (anche per account già esistenti).
+  useEffect(() => {
+    if (role !== 'utente') return;
+    const dati = {};
+    if (notif !== 'unsupported' && notif !== 'unknown') dati.permNotifiche = notif;
+    if (gps !== 'unknown') dati.permGps = gps;
+    if (Object.keys(dati).length) salvaUtente(dati);
+  }, [role, gps, notif]);
 
   return (
     <fieldset className="gruppo" style={{ marginBottom: '.9rem' }}>

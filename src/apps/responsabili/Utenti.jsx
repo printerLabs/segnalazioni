@@ -6,7 +6,16 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
-import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2 } from '@shared/icons.jsx';
+import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2, Bell, MapPin } from '@shared/icons.jsx';
+
+// Badge permesso: verde se autorizzato, rosso se no.
+function PermBadge({ ok, Ico, label }) {
+  return (
+    <span className={`perm-badge ${ok ? 'si' : 'no'}`} title={`${label}: ${ok ? 'autorizzate' : 'non autorizzate'}`}>
+      <Ico size={14} /> {label}
+    </span>
+  );
+}
 
 // Numero in formato internazionale senza '+' per wa.me.
 function numeroWa(tel) {
@@ -112,6 +121,12 @@ function Riga({ u, coordinatore, modello }) {
       <div className="ucard-top">
         <span className={`pallino ${s.c}`} title={s.t} aria-label={s.t} />
         <strong>{u.cognome} {u.nome}</strong>
+        {u.posizione?.lat != null && (
+          <a className="geo-link" href={`https://www.google.com/maps?q=${u.posizione.lat},${u.posizione.lng}`} target="_blank" rel="noreferrer"
+            title={`Posizione rilevata${u.posizione.acc ? ` (±${u.posizione.acc} m)` : ''}`}>
+            <MapPin size={14} /> {u.posizione.lat.toFixed(4)}, {u.posizione.lng.toFixed(4)}
+          </a>
+        )}
         {probabileDisinstallazione(u) && <span className="chip-inattivo" title="Nessuna notifica attiva e inattivo da oltre 30 giorni">probabile disinstallazione</span>}
         <span className="muted small">{u.telefono} · {u.deviceId ? 'Collegato' : 'Libero'}
           {giorniDaAccesso(u) != null ? ` · ultimo accesso ${giorniDaAccesso(u)}g fa` : (u.deviceId ? ' · accesso non registrato' : '')}
@@ -141,6 +156,10 @@ function Riga({ u, coordinatore, modello }) {
           onClick={() => azione({ elimina: true }, 'Utente cancellato.', `Cancellare definitivamente ${u.cognome} ${u.nome}? L\u2019operazione non è reversibile.`)}>
           <Trash2 size={20} />
         </button>
+      </div>
+      <div className="perm-badges">
+        <PermBadge ok={u.permNotifiche === 'granted'} Ico={Bell} label="Notifiche" />
+        <PermBadge ok={u.permGps === 'granted'} Ico={MapPin} label="GPS" />
       </div>
     </div>
   );

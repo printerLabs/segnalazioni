@@ -353,3 +353,10 @@ body { min-height: 100vh; }
 
 /* Icona stato con testo (avvisi) */
 .stato-ico { gap: .25rem; font-weight: 600; font-size: .85rem; }
+
+/* Badge permessi e posizione in lista utenti (MST) */
+.geo-link { display: inline-flex; align-items: center; gap: .25rem; font-size: .8rem; color: #1769e0; text-decoration: none; }
+.perm-badges { display: flex; gap: .4rem; margin-top: .4rem; flex-wrap: wrap; }
+.perm-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 99px; font-size: .78rem; font-weight: 600; }
+.perm-badge.si { background: #e8f5e9; color: #1b5e20; }
+.perm-badge.no { background: #ffebee; color: #b71c1c; }
