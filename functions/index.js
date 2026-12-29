@@ -134,11 +134,25 @@ exports.onUtente = onDocumentWritten('users/{uid}', async (event) => {
   const oraRegistrato = !!(after.completato && after.deviceId);
   if (eraRegistrato || !oraRegistrato) return null;
 
-  const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
-  if (!resp.length) return null;
   const nome = `${after.nome || ''} ${after.cognome || ''}`.trim() || 'Un utente';
-  const lavori = resp.map((d) => avviso(d.id, 'Nuovo utente registrato', `${nome} si è registrato nella tua zona.`));
-  lavori.push(push(resp, 'Nuovo utente registrato', nome));
+  const lavori = [];
+
+  // Notifica di benvenuto all'utente (testo gestito in admin: config/notifiche).
+  const conf = (await db.doc('config/notifiche').get()).data() || {};
+  const titoloBv = (conf.benvenutoTitolo || 'Benvenuto').trim();
+  const testoBv = (conf.benvenuto || "Ciao {nome}, benvenuto su SIPOL.").trim()
+    .split('{nome}').join(after.nome || '')
+    .split('{app}').join('SIPOL');
+  if (testoBv) {
+    lavori.push(avviso(event.params.uid, titoloBv, testoBv));
+    lavori.push(push([event.data.after], titoloBv, breve(testoBv)));
+  }
+
+  // Avviso ai responsabili della zona.
+  const resp = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === after.zona);
+  for (const d of resp) lavori.push(avviso(d.id, 'Nuovo utente registrato', `${nome} si è registrato nella tua zona.`));
+  if (resp.length) lavori.push(push(resp, 'Nuovo utente registrato', nome));
+
   return Promise.all(lavori);
 });
 

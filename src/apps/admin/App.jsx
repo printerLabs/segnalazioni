@@ -10,7 +10,7 @@ import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
 import { Stato, Tabs, errore, toast } from '@shared/ui.jsx';
-import { Users, List, Calendar, TriangleAlert, Phone, User, Trash2, MessageSquare, MapPin, Send } from '@shared/icons.jsx';
+import { Users, List, Calendar, TriangleAlert, Phone, User, Trash2, MessageSquare, MapPin, Send, Bell } from '@shared/icons.jsx';
 import { GeoSelects } from '@shared/Geo.jsx';
 import { RUOLI, dataBreve, geoDi } from '@shared/stati.js';
 import { Liste } from './Liste.jsx';
@@ -21,6 +21,7 @@ import { Viabilita } from './Viabilita.jsx';
 import { NumeriUtili } from './NumeriUtili.jsx';
 import { TestoInviti } from './TestoInviti.jsx';
 import { GestioneMessaggi } from './GestioneMessaggi.jsx';
+import { GestioneNotifiche } from './GestioneNotifiche.jsx';
 
 const MENU = [
   { key: 'utenze', label: 'Utenze', Ico: Users },
@@ -31,6 +32,7 @@ const MENU = [
   { key: 'viabilita', label: 'Tipo via', Ico: MapPin },
   { key: 'numeri', label: 'Numeri', Ico: Phone },
   { key: 'inviti', label: 'Inviti', Ico: Send },
+  { key: 'notifiche', label: 'Gestione notifiche', Ico: Bell },
   { key: 'messaggi', label: 'Gestione messaggi', Ico: Trash2 },
   { key: 'account', label: 'Account', Ico: User },
 ];
@@ -126,6 +128,7 @@ function Pagine() {
       {page === 'viabilita' && <Viabilita />}
       {page === 'numeri' && <NumeriUtili />}
       {page === 'inviti' && <TestoInviti />}
+      {page === 'notifiche' && <GestioneNotifiche />}
       {page === 'messaggi' && <GestioneMessaggi />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
