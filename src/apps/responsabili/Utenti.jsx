@@ -157,6 +157,16 @@ function Riga({ u, coordinatore, modello }) {
           <Trash2 size={20} />
         </button>
       </div>
+      {u.luogoProtetto?.via && (
+        <div className="small" style={{ marginTop: '.4rem' }}>
+          <strong>Luogo protetto:</strong> {u.luogoProtetto.via} {u.luogoProtetto.numero} · {u.luogoProtetto.comune}
+          {u.luogoProtetto.lat != null && (
+            <> · <a className="geo-link" href={`https://www.google.com/maps?q=${u.luogoProtetto.lat},${u.luogoProtetto.lng}`} target="_blank" rel="noreferrer">
+              <MapPin size={14} /> {u.luogoProtetto.lat.toFixed(4)}, {u.luogoProtetto.lng.toFixed(4)}
+            </a></>
+          )}
+        </div>
+      )}
       <div className="perm-badges">
         <PermBadge ok={u.permNotifiche === 'granted'} Ico={Bell} label="Notifiche" />
         <PermBadge ok={u.permGps === 'granted'} Ico={MapPin} label="GPS" />
