@@ -91,11 +91,9 @@ export const probabileDisinstallazione = (u, giorni = 30) => {
   return senzaToken && inattivo;
 };
 
-// Etichetta identità scelta dall'utente: nome e cognome, nickname o ID.
+// Etichetta identità: nickname se scelto, altrimenti sempre #ID (anche per i vecchi account).
 export const etichettaIdentita = (u, uid) => {
   if (!u) return '';
   if (u.identita === 'nickname' && u.nickname) return u.nickname;
-  if (u.identita === 'id') return `#${idPubblico(uid || u.uid)}`;
-  const nc = `${u.nome || ''} ${u.cognome || ''}`.trim();
-  return nc || `#${idPubblico(uid || u.uid)}`;
+  return `#${idPubblico(uid || u.uid)}`;
 };
