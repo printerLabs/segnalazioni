@@ -402,7 +402,7 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   if (chiamante !== 'responsabile' && chiamante !== 'admin') {
     throw new HttpsError('permission-denied', 'Operazione non consentita.');
   }
-  const { uid, nome, cognome, disconnetti, sblocca } = req.data || {};
+  const { uid, nome, cognome, disconnetti, sblocca, elimina } = req.data || {};
   if (!uid) throw new HttpsError('invalid-argument', 'uid mancante.');
   const ref = db.doc(`users/${uid}`);
   const u = (await ref.get()).data();
@@ -410,6 +410,13 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   if (chiamante === 'responsabile') {
     const resp = (await db.doc(`users/${req.auth.uid}`).get()).data() || {};
     if (resp.zona !== u.zona) throw new HttpsError('permission-denied', 'Utente non nella tua zona.');
+  }
+
+  // Cancellazione completa: elimina l'account Auth e il profilo.
+  if (elimina) {
+    try { await admin.auth().deleteUser(uid); } catch (e) { if (e.code !== 'auth/user-not-found') throw authErr(e); }
+    await ref.delete();
+    return { ok: true, eliminato: true };
   }
 
   const upd = {};
@@ -426,6 +433,8 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   }
   // Sblocco dispositivo (cambio telefono) o cambio numero: libera il legame e disconnette l'utente.
   if (sblocca || nuovoTel) upd.deviceId = '';
+  // Scollega / sblocca / cambio numero: marca la revoca per il logout immediato e lo stato "scollegato".
+  if (disconnetti || sblocca || nuovoTel) upd.sessioneRevocataAt = FieldValue.serverTimestamp();
   try { if (Object.keys(authUpd).length) await admin.auth().updateUser(uid, authUpd); }
   catch (e) { throw authErr(e); }
   if (Object.keys(upd).length) await ref.set(upd, { merge: true });

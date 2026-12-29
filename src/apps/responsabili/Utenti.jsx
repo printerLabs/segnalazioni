@@ -6,7 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
-import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown } from '@shared/icons.jsx';
+import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2 } from '@shared/icons.jsx';
 
 // Numero in formato internazionale senza '+' per wa.me.
 function numeroWa(tel) {
@@ -76,11 +76,14 @@ function Registra() {
   );
 }
 
-// Stato registrazione utente: verde = autorizzato, giallo = non ancora autorizzato.
+const ms = (t) => t?.toMillis?.() ?? 0;
+
+// Stato: giallo = non autorizzato, grigio = scollegato (nessun dispositivo o sessione revocata),
+// verde = collegato (autorizzato con dispositivo attivo).
 function statoUtente(u) {
-  return u.completato
-    ? { c: 'verde', t: 'Autorizzato' }
-    : { c: 'giallo', t: 'Non ancora autorizzato' };
+  if (!u.completato) return { c: 'giallo', t: 'Non ancora autorizzato' };
+  const scollegato = !u.deviceId || ms(u.sessioneRevocataAt) > ms(u.ultimoAccesso);
+  return scollegato ? { c: 'grigio', t: 'Scollegato' } : { c: 'verde', t: 'Collegato' };
 }
 
 function Riga({ u, coordinatore, modello }) {
@@ -133,6 +136,10 @@ function Riga({ u, coordinatore, modello }) {
         <button type="button" className="btn-ico wa" title="Invia WhatsApp" aria-label="WhatsApp"
           onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>
           <WhatsApp size={20} />
+        </button>
+        <button type="button" className="btn-ico danger" disabled={busy} title="Cancella utente" aria-label="Cancella utente"
+          onClick={() => azione({ elimina: true }, 'Utente cancellato.', `Cancellare definitivamente ${u.cognome} ${u.nome}? L\u2019operazione non è reversibile.`)}>
+          <Trash2 size={20} />
         </button>
       </div>
     </div>

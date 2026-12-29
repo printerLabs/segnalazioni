@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { signInWithCustomToken, signOut } from 'firebase/auth';
 import { auth, callFn } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
@@ -57,7 +57,14 @@ function NonAbilitato() {
 
 // Accesso con il solo numero. Niente SMS: il primo dispositivo che entra resta legato all'account.
 export function GateUtenti({ children }) {
-  const { loading, user, profile } = useAuth();
+  const { loading, user, profile, authTime } = useAuth();
+
+  // Scollegato dal responsabile: se la sessione è stata revocata dopo l'accesso, esci subito.
+  useEffect(() => {
+    const rev = profile?.sessioneRevocataAt?.toMillis?.();
+    if (user && rev && authTime && rev > authTime) signOut(auth).catch(() => {});
+  }, [user, profile, authTime]);
+
   if (loading) return <Guscio><p className="muted">Caricamento…</p></Guscio>;
   if (!user) return <Guscio><AccediNumero /></Guscio>;
   if (!profile) return <Guscio><NonAbilitato /></Guscio>;

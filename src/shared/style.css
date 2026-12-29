@@ -256,6 +256,7 @@ body { min-height: 100vh; }
 .pallino.giallo { background: #f5a623; }
 .pallino.blu { background: #1769e0; }
 .pallino.verde { background: #1a7f37; }
+.pallino.grigio { background: #9aa3ad; }
 .legenda-stati { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .3rem 0 .7rem; }
 .legenda-stati span { display: inline-flex; align-items: center; gap: .3rem; }
 
