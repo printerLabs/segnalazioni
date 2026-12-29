@@ -22,32 +22,31 @@ function LuogoProtetto() {
   const { user, profile } = useAuth();
   const [via, setVia] = useState('');
   const [numero, setNumero] = useState('');
-  const [comune, setComune] = useState('');
   const [busy, setBusy] = useState(false);
+  const comune = profile?.comuneNome || '';
 
   useEffect(() => {
     const l = profile?.luogoProtetto;
-    if (l) { setVia(l.via || ''); setNumero(l.numero || ''); setComune(l.comune || profile?.comuneNome || ''); }
-    else setComune(profile?.comuneNome || '');
-  }, [profile?.luogoProtetto, profile?.comuneNome]);
+    if (l) { setVia(l.via || ''); setNumero(l.numero || ''); }
+  }, [profile?.luogoProtetto]);
 
   const l = profile?.luogoProtetto;
 
   const salva = async (e) => {
     e.preventDefault();
-    if (!via.trim() || !comune.trim()) return toast('Inserisci almeno via e comune.');
+    if (!via.trim()) return toast('Inserisci la via.');
     setBusy(true);
     try {
-      const q = `${via.trim()} ${numero.trim()}, ${comune.trim()}, ${profile?.provincia || ''}, Italia`;
+      const q = `${via.trim()} ${numero.trim()}, ${comune}, ${profile?.provincia || ''}, Italia`;
       let coord = null;
       try { coord = await geocodifica(q); } catch { /* salva comunque l'indirizzo */ }
       await updateDoc(doc(db, 'users', user.uid), {
         luogoProtetto: {
-          via: via.trim(), numero: numero.trim(), comune: comune.trim(),
+          via: via.trim(), numero: numero.trim(), comune,
           lat: coord?.lat ?? null, lng: coord?.lng ?? null, at: serverTimestamp(),
         },
       });
-      toast(coord ? 'Luogo salvato e posizione trovata.' : 'Luogo salvato, posizione non trovata: controlla l’indirizzo.');
+      toast('Luogo salvato.');
     } catch (err) { errore(err); }
     setBusy(false);
   };
@@ -60,7 +59,7 @@ function LuogoProtetto() {
         <Field label="Via / Indirizzo"><input required placeholder="es. Via Roma" value={via} onChange={(e) => setVia(e.target.value)} /></Field>
         <div className="grid2">
           <Field label="Numero civico"><input placeholder="es. 12" value={numero} onChange={(e) => setNumero(e.target.value)} /></Field>
-          <Field label="Comune"><input required value={comune} onChange={(e) => setComune(e.target.value)} /></Field>
+          <Field label="Comune"><input value={comune} readOnly disabled /></Field>
         </div>
         {l?.lat != null && (
           <a className="geo-link" href={`https://www.google.com/maps?q=${l.lat},${l.lng}`} target="_blank" rel="noreferrer">
