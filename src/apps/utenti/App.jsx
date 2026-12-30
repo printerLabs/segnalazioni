@@ -27,11 +27,13 @@ function Pagine() {
 
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
-  // Arrivo da un click sulla notifica push: apri la pagina Avvisi.
+  // Arrivo da un click sulla notifica push: apri la pagina/segnalazione indicata.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    if (p.get('n') === 'avvisi') {
-      setPage('avvisi');
+    const n = p.get('n');
+    if (n === 'com' && p.get('c')) { setPage('dettaglio'); setComId(p.get('c')); }
+    else if (n === 'avvisi') { setPage('avvisi'); }
+    if (n) {
       const url = window.location.pathname + window.location.hash;
       window.history.replaceState(window.history.state, '', url);
     }

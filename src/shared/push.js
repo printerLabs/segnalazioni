@@ -22,7 +22,10 @@ export async function attivaPush(uid, ask = false) {
   if (!listening) {
     listening = true;
     // App aperta: la notifica di sistema non compare, mostriamo un avviso in pagina.
-    onMessage(messaging, (m) => toast(`${m.notification?.title || ''} ${m.notification?.body || ''}`.trim()));
+    onMessage(messaging, (m) => {
+      const d = m.data || m.notification || {};
+      toast(`${d.title || ''} ${d.body || ''}`.trim());
+    });
   }
   return 'granted';
 }

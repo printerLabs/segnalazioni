@@ -16,7 +16,7 @@ const PUBBLICI = ['presa_in_carico', 'chiusa'];
 // ---------------------------------------------------------------- push
 
 // Invia una notifica a tutti i dispositivi registrati dagli utenti indicati (snapshot di `users`).
-async function push(userDocs, title, body) {
+async function push(userDocs, title, body, link = '/?n=avvisi') {
   const voci = [];
   for (const d of userDocs) {
     if (!d.exists || d.get('disabled')) continue;
@@ -24,10 +24,11 @@ async function push(userDocs, title, body) {
   }
   for (let i = 0; i < voci.length; i += 500) {
     const gruppo = voci.slice(i, i + 500);
+    // Messaggio "data-only": il service worker mostra la notifica e gestisce il click (apre l'app sul messaggio).
     const res = await admin.messaging().sendEachForMulticast({
       tokens: gruppo.map((v) => v.token),
-      notification: { title, body },
-      webpush: { notification: { icon: '/icon.svg' } },
+      data: { title: String(title || ''), body: String(body || ''), link, icon: '/icon.svg' },
+      webpush: { headers: { Urgency: 'high' }, fcmOptions: { link } },
     });
     // Rimuove i token non piu' validi (app disinstallata, permesso revocato).
     await Promise.all(res.responses.map((r, j) => {
@@ -91,13 +92,13 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
     const a = await autore();
     if (after.stato === 'in_lavorazione') {
       lavori.push(avviso(after.uid, 'Segnalazione accettata', 'Il responsabile ha accettato la tua segnalazione.', id));
-      lavori.push(push([a], 'Segnalazione accettata', breve(after.evento)));
+      lavori.push(push([a], 'Segnalazione accettata', breve(after.evento), `/?n=com&c=${id}`));
     } else if (after.stato === 'rifiutato') {
       lavori.push(avviso(after.uid, 'Segnalazione rifiutata', after.motivoRifiuto, id));
-      lavori.push(push([a], 'Segnalazione rifiutata', breve(after.motivoRifiuto)));
+      lavori.push(push([a], 'Segnalazione rifiutata', breve(after.motivoRifiuto), `/?n=com&c=${id}`));
     } else if (after.stato === 'chiuso') {
       lavori.push(avviso(after.uid, 'Segnalazione chiusa', after.chiusaNota, id));
-      lavori.push(push([a], 'Segnalazione chiusa', breve(after.chiusaNota)));
+      lavori.push(push([a], 'Segnalazione chiusa', breve(after.chiusaNota), `/?n=com&c=${id}`));
     }
   }
 
@@ -105,7 +106,7 @@ exports.onComunicazione = onDocumentWritten('comunicazioni/{id}', async (event) 
   if (after.presaSipol && !(before && before.presaSipol)) {
     const a = await autore();
     lavori.push(avviso(after.uid, 'Presa in carico', 'La stazione operativa ha preso in carico la tua segnalazione.', id));
-    lavori.push(push([a], 'Presa in carico', breve(after.evento)));
+    lavori.push(push([a], 'Presa in carico', breve(after.evento), `/?n=com&c=${id}`));
   }
 
   // Chiusura -> copia pubblica al comune (senza dati personali). Altrimenti nessuna copia.
@@ -169,7 +170,7 @@ exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', asy
   }
   const a = await db.doc(`users/${com.uid}`).get();
   await avviso(com.uid, 'Nuovo messaggio', breve(m.testo), event.params.id);
-  return push([a], 'Nuovo messaggio', breve(m.testo));
+  return push([a], 'Nuovo messaggio', breve(m.testo), `/?n=com&c=${event.params.id}`);
 });
 
 // Messaggio broadcast: notifica a tutti gli utenti della zona (responsabile) o del comune (stazione).

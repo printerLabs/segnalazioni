@@ -40,22 +40,32 @@ function appFiles(app, meta, fbConfig) {
   const sw = `importScripts('https://www.gstatic.com/firebasejs/${fbVersion}/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/${fbVersion}/firebase-messaging-compat.js');
 firebase.initializeApp(${JSON.stringify(fbConfig)});
-firebase.messaging();
+const messaging = firebase.messaging();
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', () => {});
-// Push ricevuta con app chiusa: mostra un pallino sull'icona dell'app.
-self.addEventListener('push', () => {
+// Messaggio "data-only" ricevuto con app chiusa: mostra la notifica + pallino sull'icona.
+messaging.onBackgroundMessage((payload) => {
+  const d = payload.data || {};
+  const link = d.link || '/?n=avvisi';
   if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
+  return self.registration.showNotification(d.title || 'Avviso', {
+    body: d.body || '', icon: d.icon || '/icon.svg', badge: '/icon.svg',
+    tag: link, renotify: true, data: { link },
+  });
 });
-// Click sulla notifica: pulisce il pallino e apre la pagina avvisi.
+// Click sulla notifica: pulisce il pallino, apre (o porta in primo piano) l'app sul messaggio.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   if (self.navigator && self.navigator.clearAppBadge) self.navigator.clearAppBadge().catch(() => {});
-  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((cs) => {
-    for (const c of cs) { if ('focus' in c) { if (c.navigate) c.navigate('/?n=avvisi'); return c.focus(); } }
-    return self.clients.openWindow('/?n=avvisi');
-  }));
+  const link = (e.notification.data && e.notification.data.link) || '/?n=avvisi';
+  e.waitUntil((async () => {
+    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of cs) {
+      if ('focus' in c) { try { if (c.navigate) await c.navigate(link); } catch (err) { /* ignora */ } return c.focus(); }
+    }
+    return self.clients.openWindow(link);
+  })());
 });
 `;
   const files = {
