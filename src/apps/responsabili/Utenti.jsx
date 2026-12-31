@@ -8,6 +8,39 @@ import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
 import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2, Bell, MapPin } from '@shared/icons.jsx';
 
+// Cache geocodifica condivisa tra le righe (evita richieste doppie a ogni re-render).
+const geoCache = new Map(); // "via|numero|comune" -> {lat,lng} | null
+
+// Luogo protetto dell'utente: mostra l'indirizzo e il link mappa.
+// Se le coordinate non sono salvate, le ricava dall'indirizzo (OpenStreetMap).
+function LuogoProtetto({ lp }) {
+  const salvate = lp.lat != null ? { lat: lp.lat, lng: lp.lng } : null;
+  const [co, setCo] = useState(salvate);
+
+  useEffect(() => {
+    if (salvate) { setCo(salvate); return; }
+    const key = `${lp.via}|${lp.numero || ''}|${lp.comune || ''}`;
+    if (geoCache.has(key)) { setCo(geoCache.get(key)); return; }
+    let attivo = true;
+    const q = [lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' ');
+    fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } })
+      .then((r) => r.json())
+      .then((j) => { const c = j && j[0] ? { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) } : null; geoCache.set(key, c); if (attivo) setCo(c); })
+      .catch(() => {});
+    return () => { attivo = false; };
+  }, [lp.via, lp.numero, lp.comune, lp.lat, lp.lng]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const q = co ? `${co.lat},${co.lng}` : `${lp.via} ${lp.numero || ''}, ${lp.comune || ''}, Italia`;
+  return (
+    <div className="small" style={{ marginTop: '.4rem' }}>
+      <strong>Luogo protetto:</strong> {lp.via} {lp.numero} ·{' '}
+      <a className="geo-link" href={`https://www.google.com/maps?q=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">
+        <MapPin size={14} /> {co ? `${co.lat.toFixed(4)}, ${co.lng.toFixed(4)}` : 'apri mappa'}
+      </a>
+    </div>
+  );
+}
+
 // Badge permesso: verde se autorizzato, rosso se no.
 function PermBadge({ ok, Ico, label }) {
   return (
@@ -151,20 +184,7 @@ function Riga({ u, coordinatore, modello }) {
           <Trash2 size={20} />
         </button>
       </div>
-      {u.luogoProtetto?.via && (() => {
-        const lp = u.luogoProtetto;
-        const q = lp.lat != null
-          ? `${lp.lat},${lp.lng}`
-          : `${lp.via} ${lp.numero || ''}, ${lp.comune || ''}, Italia`;
-        return (
-          <div className="small" style={{ marginTop: '.4rem' }}>
-            <strong>Luogo protetto:</strong> {lp.via} {lp.numero} · {' '}
-            <a className="geo-link" href={`https://www.google.com/maps?q=${encodeURIComponent(q)}`} target="_blank" rel="noreferrer">
-              <MapPin size={14} /> {lp.lat != null ? `${lp.lat.toFixed(4)}, ${lp.lng.toFixed(4)}` : 'apri mappa'}
-            </a>
-          </div>
-        );
-      })()}
+      {u.luogoProtetto?.via && <LuogoProtetto lp={u.luogoProtetto} />}
       <div className="perm-badges">
         <PermBadge ok={u.permNotifiche === 'granted'} Ico={Bell} label="Notifiche" />
         <PermBadge ok={u.permGps === 'granted'} Ico={MapPin} label="GPS" />
