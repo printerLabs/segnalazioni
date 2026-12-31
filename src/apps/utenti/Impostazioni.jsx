@@ -37,9 +37,17 @@ function LuogoProtetto() {
     if (!via.trim()) return toast('Inserisci la via.');
     setBusy(true);
     try {
-      const q = `${via.trim()} ${numero.trim()}, ${comune}, ${profile?.provincia || ''}, Italia`;
+      // Prova più formulazioni dell'indirizzo per aumentare le probabilità di trovare le coordinate.
+      const tentativi = [
+        `${via.trim()} ${numero.trim()}, ${comune}, Italia`,
+        `${via.trim()}, ${comune}, Italia`,
+        `${comune}, Italia`,
+      ];
       let coord = null;
-      try { coord = await geocodifica(q); } catch { /* salva comunque l'indirizzo */ }
+      for (const q of tentativi) {
+        try { coord = await geocodifica(q); } catch { /* prova la successiva */ }
+        if (coord) break;
+      }
       await updateDoc(doc(db, 'users', user.uid), {
         luogoProtetto: {
           via: via.trim(), numero: numero.trim(), comune,

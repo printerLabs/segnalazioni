@@ -31,9 +31,20 @@ function iconaPunto(stato) {
   });
 }
 
+// Geocodifica un indirizzo (OpenStreetMap, lato browser dell'operatore).
+async function geocodifica(q) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+    const j = await r.json();
+    if (j && j[0]) return { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) };
+  } catch { /* ignora */ }
+  return null;
+}
+
 export function Radar({ onApri }) {
   const [filtro, setFiltro] = useState('aperti');
   const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da "Proteggi il tuo luogo")
+  const avviatiRef = useRef(new Set()); // uid già in elaborazione (evita richieste doppie)
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -44,14 +55,23 @@ export function Radar({ onApri }) {
   );
 
   // Coordinate di un task: usa quelle inserite nel task; altrimenti quelle dell'indirizzo
-  // salvato dall'utente in "Proteggi il tuo luogo" (luogoProtetto).
+  // salvato dall'utente in "Proteggi il tuo luogo" (luogoProtetto). Se il luogo protetto
+  // è stato salvato senza coordinate, si geocodifica l'indirizzo (via/numero + comune).
   useEffect(() => {
     const mancanti = [...new Set(docs.filter((c) => c.coordinate?.lat == null && c.uid).map((c) => c.uid))];
-    mancanti.forEach((uid) => {
-      if (extra[uid] !== undefined) return;
-      getDoc(doc(db, 'users', uid))
-        .then((s) => { const lp = s.data()?.luogoProtetto; setExtra((p) => ({ ...p, [uid]: lp?.lat != null ? { lat: lp.lat, lng: lp.lng } : null })); })
-        .catch(() => setExtra((p) => ({ ...p, [uid]: null })));
+    mancanti.forEach(async (uid) => {
+      if (avviatiRef.current.has(uid)) return;
+      avviatiRef.current.add(uid);
+      try {
+        const s = await getDoc(doc(db, 'users', uid));
+        const lp = s.data()?.luogoProtetto;
+        let co = null;
+        if (lp?.lat != null) co = { lat: lp.lat, lng: lp.lng };
+        else if (lp?.via) co = await geocodifica([lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' '));
+        setExtra((p) => ({ ...p, [uid]: co }));
+      } catch {
+        setExtra((p) => ({ ...p, [uid]: null }));
+      }
     });
   }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
 
