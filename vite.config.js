@@ -50,8 +50,9 @@ messaging.onBackgroundMessage((payload) => {
   const link = d.link || '/?n=avvisi';
   if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
   return self.registration.showNotification(d.title || 'Avviso', {
-    body: d.body || '', icon: d.icon || '/icon.svg', badge: '/icon.svg',
-    tag: link, renotify: true, data: { link },
+    body: d.body || '', icon: d.icon || '/icon.svg', badge: '/badge.svg',
+    tag: link, renotify: true, requireInteraction: true,
+    vibrate: [180, 80, 180, 80, 240], silent: false, data: { link },
   });
 });
 // Click sulla notifica: pulisce il pallino, apre (o porta in primo piano) l'app sul messaggio.
@@ -72,6 +73,7 @@ self.addEventListener('notificationclick', (e) => {
     '/manifest.webmanifest': ['application/manifest+json', manifest],
     '/firebase-messaging-sw.js': ['text/javascript', sw],
     '/icon.svg': ['image/svg+xml', ICONS[app] || ICONS.utenti],
+    '/badge.svg': ['image/svg+xml', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ffffff"><path d="M12 2 4 5.5v5.2c0 4.9 3.4 8.2 8 9.3 4.6-1.1 8-4.4 8-9.3V5.5z"/></svg>'],
     '/version.json': ['application/json', JSON.stringify({ version: pkgVersion, built: new Date().toISOString().slice(0, 10) })],
   };
   return {
