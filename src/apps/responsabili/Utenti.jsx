@@ -11,6 +11,16 @@ import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, Chevro
 // Cache geocodifica condivisa tra le righe (evita richieste doppie a ogni re-render).
 const geoCache = new Map(); // "via|numero|comune" -> {lat,lng} | null
 
+// Geocodifica un indirizzo (OpenStreetMap, lato browser).
+async function geocodifica(q) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } });
+    const j = await r.json();
+    if (j && j[0]) return { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) };
+  } catch { /* ignora */ }
+  return null;
+}
+
 // Luogo protetto dell'utente: mostra l'indirizzo e il link mappa.
 // Se le coordinate non sono salvate, le ricava dall'indirizzo (OpenStreetMap).
 function LuogoProtetto({ lp }) {
@@ -77,18 +87,31 @@ function invia(via, telefono, testo) {
 }
 
 function Registra() {
+  const { profile } = useAuth();
   const [aperta, setAperta] = useState(false);
-  const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '' });
+  const [f, setF] = useState({ telefono: '', nome: '', cognome: '', eta: '', via: '', numero: '' });
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const comune = profile?.comuneNome || '';
 
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      await callFn('registraUtente', { telefono: f.telefono.trim(), nome: f.nome.trim(), cognome: f.cognome.trim(), eta: f.eta === '' ? null : Number(f.eta) });
+      let luogoProtetto;
+      if (f.via.trim()) {
+        const tentativi = [
+          `${f.via.trim()} ${f.numero.trim()}, ${comune}, Italia`,
+          `${f.via.trim()}, ${comune}, Italia`,
+          `${comune}, Italia`,
+        ];
+        let coord = null;
+        for (const q of tentativi) { coord = await geocodifica(q); if (coord) break; }
+        luogoProtetto = { via: f.via.trim(), numero: f.numero.trim(), comune, lat: coord?.lat ?? null, lng: coord?.lng ?? null };
+      }
+      await callFn('registraUtente', { telefono: f.telefono.trim(), nome: f.nome.trim(), cognome: f.cognome.trim(), eta: f.eta === '' ? null : Number(f.eta), luogoProtetto });
       toast('Utente registrato. Comunicagli di accedere con il suo numero.');
-      setF({ telefono: '', nome: '', cognome: '', eta: '' });
+      setF({ telefono: '', nome: '', cognome: '', eta: '', via: '', numero: '' });
       setAperta(false);
     } catch (err) {
       errore(err);
@@ -110,7 +133,10 @@ function Registra() {
             <Field label="Cognome"><input required value={f.cognome} onChange={set('cognome')} /></Field>
             <Field label="Età"><input type="number" min="1" max="120" value={f.eta} onChange={set('eta')} /></Field>
             <Field label="Telefono cellulare"><input type="tel" required placeholder="es. 347 1234567" value={f.telefono} onChange={set('telefono')} /></Field>
+            <Field label="Via / Indirizzo"><input placeholder="es. Via Roma" value={f.via} onChange={set('via')} /></Field>
+            <Field label="Numero civico"><input placeholder="es. 12" value={f.numero} onChange={set('numero')} /></Field>
           </div>
+          <p className="muted small">Comune: {comune || '—'} (dalla tua zona). L’indirizzo serve a posizionare l’utente sulla mappa; l’utente potrà modificarlo da “Proteggi il tuo luogo”.</p>
           <button className="btn" disabled={busy}>{busy ? 'Salvo…' : 'Salva'}</button>
         </form>
       )}

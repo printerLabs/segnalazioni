@@ -364,6 +364,20 @@ exports.registraUtente = onCall(async (req) => {
   catch (e) { if (e.code !== 'auth/user-not-found') throw authErr(e); }
   if (esiste || await telefonoInUso(telefono)) throw new HttpsError('already-exists', 'Questo numero è già registrato.');
 
+  // Luogo protetto opzionale (via/numero + comune e coordinate geocodificate dal client).
+  const lp = req.data?.luogoProtetto;
+  let luogoProtetto;
+  if (lp && typeof lp === 'object' && String(lp.via || '').trim()) {
+    const num = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+    luogoProtetto = {
+      via: String(lp.via).trim(),
+      numero: String(lp.numero || '').trim(),
+      comune: String(lp.comune || geo.comuneNome || '').trim(),
+      lat: num(lp.lat), lng: num(lp.lng),
+      at: FieldValue.serverTimestamp(),
+    };
+  }
+
   const user = await admin.auth().createUser({ phoneNumber: telefono, displayName: `${nome} ${cognome}`.trim() });
   await db.doc(`users/${user.uid}`).set({
     nome, cognome, telefono,
@@ -374,6 +388,7 @@ exports.registraUtente = onCall(async (req) => {
     disabled: false,
     completato: false,
     deviceId: '', // legato al primo dispositivo che accede
+    ...(luogoProtetto ? { luogoProtetto } : {}),
     creatoDa: req.auth.uid,
     createdAt: FieldValue.serverTimestamp(),
   });
