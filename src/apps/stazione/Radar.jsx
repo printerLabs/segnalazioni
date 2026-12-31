@@ -33,7 +33,7 @@ function iconaPunto(stato) {
 
 export function Radar({ onApri }) {
   const [filtro, setFiltro] = useState('aperti');
-  const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da luogoProtetto)
+  const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da "Proteggi il tuo luogo")
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -43,9 +43,10 @@ export function Radar({ onApri }) {
     []
   );
 
-  // Per le segnalazioni senza coordinate: ricava la posizione dall'indirizzo utente (luogoProtetto).
+  // Coordinate di un task: usa quelle inserite nel task; altrimenti quelle dell'indirizzo
+  // salvato dall'utente in "Proteggi il tuo luogo" (luogoProtetto).
   useEffect(() => {
-    const mancanti = [...new Set(docs.filter((c) => !c.coordinate?.lat && c.uid).map((c) => c.uid))];
+    const mancanti = [...new Set(docs.filter((c) => c.coordinate?.lat == null && c.uid).map((c) => c.uid))];
     mancanti.forEach((uid) => {
       if (extra[uid] !== undefined) return;
       getDoc(doc(db, 'users', uid))
@@ -97,7 +98,7 @@ export function Radar({ onApri }) {
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!loading && !punti.length}>Nessuna segnalazione da mostrare sulla mappa.</Stato>
       <div ref={elRef} className="radar-map" />
-      <p className="muted small">Tocca un punto per aprire la segnalazione. I punti senza GPS usano l’indirizzo del luogo protetto dell’utente.</p>
+      <p className="muted small">Tocca un punto per aprire la segnalazione. I task senza coordinate GPS usano l’indirizzo di “Proteggi il tuo luogo” dell’utente.</p>
     </>
   );
 }
