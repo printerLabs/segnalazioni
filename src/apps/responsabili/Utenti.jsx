@@ -6,7 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
-import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2, Bell, MapPin } from '@shared/icons.jsx';
+import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2, Bell, MapPin, Pencil } from '@shared/icons.jsx';
 
 // Cache geocodifica condivisa tra le righe (evita richieste doppie a ogni re-render).
 const geoCache = new Map(); // "via|numero|comune" -> {lat,lng} | null
@@ -156,6 +156,9 @@ function statoUtente(u) {
 
 function Riga({ u, coordinatore, modello }) {
   const [busy, setBusy] = useState(false);
+  const [modInd, setModInd] = useState(false);
+  const [ind, setInd] = useState({ via: u.luogoProtetto?.via || '', numero: u.luogoProtetto?.numero || '' });
+  const comune = u.comuneNome || u.luogoProtetto?.comune || '';
   const s = statoUtente(u);
   const azione = async (data, msg, conferma) => {
     if (conferma && !window.confirm(conferma)) return;
@@ -166,6 +169,24 @@ function Riga({ u, coordinatore, modello }) {
     } catch (err) {
       errore(err);
     }
+    setBusy(false);
+  };
+  const salvaIndirizzo = async (e) => {
+    e.preventDefault();
+    if (!ind.via.trim()) return toast('Inserisci la via.');
+    setBusy(true);
+    try {
+      const tentativi = [
+        `${ind.via.trim()} ${ind.numero.trim()}, ${comune}, Italia`,
+        `${ind.via.trim()}, ${comune}, Italia`,
+        `${comune}, Italia`,
+      ];
+      let coord = null;
+      for (const q of tentativi) { coord = await geocodifica(q); if (coord) break; }
+      await callFn('aggiornaUtenteResp', { uid: u.id, luogoProtetto: { via: ind.via.trim(), numero: ind.numero.trim(), comune, lat: coord?.lat ?? null, lng: coord?.lng ?? null } });
+      toast('Indirizzo aggiornato.');
+      setModInd(false);
+    } catch (err) { errore(err); }
     setBusy(false);
   };
   const cambiaNumero = () => {
@@ -190,6 +211,9 @@ function Riga({ u, coordinatore, modello }) {
           onClick={() => azione({ disconnetti: true }, 'Utente disconnesso.', 'Disconnettere questo utente?')}>
           <Unplug size={20} />
         </button>
+        <button type="button" className="btn-ico" disabled={busy} title="Modifica indirizzo" aria-label="Modifica indirizzo" onClick={() => setModInd((v) => !v)}>
+          <Pencil size={20} />
+        </button>
         <button type="button" className="btn-ico" disabled={busy} title="Cambia numero" aria-label="Cambia numero" onClick={cambiaNumero}>
           <ArrowRightLeft size={20} />
         </button>
@@ -210,6 +234,19 @@ function Riga({ u, coordinatore, modello }) {
           <Trash2 size={20} />
         </button>
       </div>
+      {modInd && (
+        <form className="collapse-body" style={{ marginTop: '.5rem' }} onSubmit={salvaIndirizzo}>
+          <p className="muted small">Indirizzo del luogo protetto. Comune: {comune || '—'} (dalla zona).</p>
+          <div className="grid2">
+            <Field label="Via / Indirizzo"><input placeholder="es. Via Roma" value={ind.via} onChange={(e) => setInd({ ...ind, via: e.target.value })} /></Field>
+            <Field label="Numero civico"><input placeholder="es. 12" value={ind.numero} onChange={(e) => setInd({ ...ind, numero: e.target.value })} /></Field>
+          </div>
+          <div className="row">
+            <button className="btn" disabled={busy}>{busy ? 'Salvo…' : 'Salva indirizzo'}</button>
+            <button type="button" className="btn ghost" onClick={() => setModInd(false)}>Annulla</button>
+          </div>
+        </form>
+      )}
       {u.luogoProtetto?.via && <LuogoProtetto lp={u.luogoProtetto} />}
       <div className="perm-badges">
         <PermBadge ok={u.permNotifiche === 'granted'} Ico={Bell} label="Notifiche" />

@@ -4,7 +4,7 @@ import {
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Image, Video,
   Archive, ArchiveRestore, Inbox, List, MessageSquare, RefreshCw, Download,
-  Unplug, ArrowRightLeft, LockOpen, Radar,
+  Unplug, ArrowRightLeft, LockOpen, Radar, Pencil,
 } from 'lucide-react';
 
 export {
@@ -12,7 +12,7 @@ export {
   Bookmark, Users, Send, Paperclip, Mic, Maximize2, X, MapPin,
   Calendar, User, Phone, Trash2, ChevronRight, ChevronDown, FileText, Eye, Image, Video, Clock, Settings, Check, CheckCheck,
   Archive, ArchiveRestore, Inbox, List, MessageSquare, RefreshCw, Download,
-  Unplug, ArrowRightLeft, LockOpen, CircleCheck, CircleX, Radar,
+  Unplug, ArrowRightLeft, LockOpen, CircleCheck, CircleX, Radar, Pencil,
 };
 
 // Logo WhatsApp (lucide non lo include).

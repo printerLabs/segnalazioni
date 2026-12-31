@@ -461,6 +461,20 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
     upd.telefono = nuovoTel;
     authUpd.phoneNumber = nuovoTel;
   }
+  // Indirizzo del luogo protetto (via/numero + comune e coordinate geocodificate dal client).
+  if (req.data.luogoProtetto !== undefined) {
+    const lp = req.data.luogoProtetto;
+    if (lp && typeof lp === 'object' && String(lp.via || '').trim()) {
+      const num = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
+      upd.luogoProtetto = {
+        via: String(lp.via).trim(),
+        numero: String(lp.numero || '').trim(),
+        comune: String(lp.comune || u.comuneNome || '').trim(),
+        lat: num(lp.lat), lng: num(lp.lng),
+        at: FieldValue.serverTimestamp(),
+      };
+    }
+  }
   // Sblocco dispositivo (cambio telefono) o cambio numero: libera il legame e disconnette l'utente.
   if (sblocca || nuovoTel) upd.deviceId = '';
   // Scollega / sblocca / cambio numero: marca la revoca per il logout immediato e lo stato "scollegato".
