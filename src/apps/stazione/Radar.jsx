@@ -66,8 +66,8 @@ export function Radar({ onApri }) {
         const s = await getDoc(doc(db, 'users', uid));
         const lp = s.data()?.luogoProtetto;
         let co = null;
-        if (lp?.lat != null) co = { lat: lp.lat, lng: lp.lng };
-        else if (lp?.via) co = await geocodifica([lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' '));
+        if (lp?.lat != null) co = { lat: Number(lp.lat), lng: Number(lp.lng) };
+        else if (lp?.via) co = await geocodifica([`${lp.via} ${lp.numero || ''}`.trim(), lp.comune, 'Italia'].filter(Boolean).join(', '));
         setExtra((p) => ({ ...p, [uid]: co }));
       } catch {
         setExtra((p) => ({ ...p, [uid]: null }));
@@ -75,13 +75,20 @@ export function Radar({ onApri }) {
     });
   }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const match = (c) => filtro === 'tutti' || (filtro === 'chiuso' ? c.stato === 'chiuso' : c.stato !== 'chiuso');
   const punti = docs
+    .filter(match)
     .map((c) => {
       const co = c.coordinate?.lat != null ? c.coordinate : extra[c.uid];
-      return co ? { c, lat: co.lat, lng: co.lng } : null;
+      if (!co) return null;
+      const lat = Number(co.lat);
+      const lng = Number(co.lng);
+      return Number.isFinite(lat) && Number.isFinite(lng) ? { c, lat, lng } : null;
     })
-    .filter(Boolean)
-    .filter(({ c }) => filtro === 'tutti' || (filtro === 'chiuso' ? c.stato === 'chiuso' : c.stato !== 'chiuso'));
+    .filter(Boolean);
+  const totali = docs.filter(match).length;
+  const senzaPos = totali - punti.length;
+  const sig = punti.map((p) => `${p.c.id}:${p.lat.toFixed(5)},${p.lng.toFixed(5)}:${statoPunto(p.c)}`).join('|');
 
   // Inizializza la mappa una sola volta.
   useEffect(() => {
@@ -111,14 +118,18 @@ export function Radar({ onApri }) {
     }
     if (coords.length) map.fitBounds(coords, { padding: [40, 40], maxZoom: 15 });
     setTimeout(() => map.invalidateSize(), 50);
-  }, [punti.length, filtro]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sig]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <>
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
-      <Stato loading={loading} error={error} vuoto={!loading && !punti.length}>Nessuna segnalazione da mostrare sulla mappa.</Stato>
+      <div className="small muted" style={{ margin: '.2rem 0 .4rem' }}>
+        {punti.length} {punti.length === 1 ? 'punto' : 'punti'} sulla mappa
+        {senzaPos > 0 && ` · ${senzaPos} senza posizione`}
+      </div>
+      <Stato loading={loading} error={error} vuoto={!loading && !totali}>Nessuna segnalazione.</Stato>
       <div ref={elRef} className="radar-map" />
-      <p className="muted small">Tocca un punto per aprire la segnalazione. I task senza coordinate GPS usano l’indirizzo di “Proteggi il tuo luogo” dell’utente.</p>
+      <p className="muted small">Tocca un punto per aprire la segnalazione. I task senza coordinate GPS usano l’indirizzo di “Proteggi il tuo luogo” dell’utente. «Senza posizione» = task senza coordinate e senza luogo protetto.</p>
     </>
   );
 }
