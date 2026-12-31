@@ -65,11 +65,18 @@ export function Radar({ onApri }) {
       try {
         const s = await getDoc(doc(db, 'users', uid));
         const lp = s.data()?.luogoProtetto;
+        if (lp?.lat != null) { setExtra((p) => ({ ...p, [uid]: { lat: Number(lp.lat), lng: Number(lp.lng) } })); return; }
+        if (!lp?.via) { setExtra((p) => ({ ...p, [uid]: null })); return; } // nessun luogo protetto
+        const q = [lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' ');
         let co = null;
-        if (lp?.lat != null) co = { lat: Number(lp.lat), lng: Number(lp.lng) };
-        else if (lp?.via) co = await geocodifica([`${lp.via} ${lp.numero || ''}`.trim(), lp.comune, 'Italia'].filter(Boolean).join(', '));
-        setExtra((p) => ({ ...p, [uid]: co }));
+        for (let i = 0; i < 3 && !co; i++) { // ritenta: Nominatim può fallire in modo transitorio
+          co = await geocodifica(q);
+          if (!co) await new Promise((r) => setTimeout(r, 1200));
+        }
+        if (co) setExtra((p) => ({ ...p, [uid]: co }));
+        else { avviatiRef.current.delete(uid); setExtra((p) => ({ ...p, [uid]: null })); } // consenti un nuovo tentativo
       } catch {
+        avviatiRef.current.delete(uid); // errore di rete: riprova al prossimo aggiornamento
         setExtra((p) => ({ ...p, [uid]: null }));
       }
     });
@@ -88,6 +95,7 @@ export function Radar({ onApri }) {
     .filter(Boolean);
   const totali = docs.filter(match).length;
   const senzaPos = totali - punti.length;
+  const inRicerca = docs.some((c) => match(c) && c.coordinate?.lat == null && c.uid && extra[c.uid] === undefined);
   const sig = punti.map((p) => `${p.c.id}:${p.lat.toFixed(5)},${p.lng.toFixed(5)}:${statoPunto(p.c)}`).join('|');
 
   // Inizializza la mappa una sola volta.
@@ -125,7 +133,7 @@ export function Radar({ onApri }) {
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <div className="small muted" style={{ margin: '.2rem 0 .4rem' }}>
         {punti.length} {punti.length === 1 ? 'punto' : 'punti'} sulla mappa
-        {senzaPos > 0 && ` · ${senzaPos} senza posizione`}
+        {inRicerca ? ' · ricerca posizioni in corso…' : senzaPos > 0 ? ` · ${senzaPos} senza posizione` : ''}
       </div>
       <Stato loading={loading} error={error} vuoto={!loading && !totali}>Nessuna segnalazione.</Stato>
       <div ref={elRef} className="radar-map" />
