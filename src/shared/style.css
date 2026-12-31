@@ -360,3 +360,13 @@ body { min-height: 100vh; }
 .perm-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 99px; font-size: .78rem; font-weight: 600; }
 .perm-badge.si { background: #e8f5e9; color: #1b5e20; }
 .perm-badge.no { background: #ffebee; color: #b71c1c; }
+
+/* Radar: mappa segnalazioni (stazione) */
+.radar-map { height: 62vh; min-height: 320px; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #dfe3ea; margin: .4rem 0; }
+.radar-pin span { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+.leaflet-container { font: inherit; }
+
+/* Card responsabile (stazione) */
+.resp-card { display: flex; align-items: center; gap: .7rem; padding: .6rem; border: 1px solid #e6e9ef; border-radius: 12px; margin-bottom: .5rem; background: #fff; }
+.resp-info { display: flex; flex-direction: column; gap: .15rem; }
+.resp-tel { display: inline-flex; align-items: center; gap: .3rem; color: #1769e0; text-decoration: underline; font-weight: 600; width: fit-content; }

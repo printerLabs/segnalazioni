@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState } from 'react';
+import { collection, doc, getDoc, query, where } from 'firebase/firestore';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { db } from '@shared/firebase.js';
+import { useQuery } from '@shared/hooks.js';
+import { Stato } from '@shared/ui.jsx';
+import { Tabs } from '@shared/ui.jsx';
+
+const FILTRI = { tutti: 'Tutti', aperti: 'Aperti', chiuso: 'Chiusi' };
+const COLORE = (stato) => (stato === 'chiuso' ? '#2e7d32' : stato === 'rifiutato' ? '#c62828' : '#f9a825');
+
+// Centro di default (Desenzano del Garda) se non ci sono punti.
+const CENTRO = [45.4686, 10.5353];
+
+function iconaPunto(stato) {
+  const c = COLORE(stato);
+  return L.divIcon({
+    className: 'radar-pin',
+    html: `<span style="background:${c}"></span>`,
+    iconSize: [22, 22],
+    iconAnchor: [11, 11],
+  });
+}
+
+export function Radar({ onApri }) {
+  const [filtro, setFiltro] = useState('tutti');
+  const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da luogoProtetto)
+  const elRef = useRef(null);
+  const mapRef = useRef(null);
+  const layerRef = useRef(null);
+
+  const { docs, loading, error } = useQuery(
+    () => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)),
+    []
+  );
+
+  // Per le segnalazioni senza coordinate: ricava la posizione dall'indirizzo utente (luogoProtetto).
+  useEffect(() => {
+    const mancanti = [...new Set(docs.filter((c) => !c.coordinate?.lat && c.uid).map((c) => c.uid))];
+    mancanti.forEach((uid) => {
+      if (extra[uid] !== undefined) return;
+      getDoc(doc(db, 'users', uid))
+        .then((s) => { const lp = s.data()?.luogoProtetto; setExtra((p) => ({ ...p, [uid]: lp?.lat != null ? { lat: lp.lat, lng: lp.lng } : null })); })
+        .catch(() => setExtra((p) => ({ ...p, [uid]: null })));
+    });
+  }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const punti = docs
+    .map((c) => {
+      const co = c.coordinate?.lat != null ? c.coordinate : extra[c.uid];
+      return co ? { c, lat: co.lat, lng: co.lng } : null;
+    })
+    .filter(Boolean)
+    .filter(({ c }) => filtro === 'tutti' || (filtro === 'chiuso' ? c.stato === 'chiuso' : c.stato !== 'chiuso'));
+
+  // Inizializza la mappa una sola volta.
+  useEffect(() => {
+    if (mapRef.current || !elRef.current) return;
+    const map = L.map(elRef.current, { center: CENTRO, zoom: 12 });
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '© OpenStreetMap',
+    }).addTo(map);
+    layerRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => { map.remove(); mapRef.current = null; };
+  }, []);
+
+  // Ridisegna i marker quando cambiano punti/filtro.
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = layerRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+    const coords = [];
+    for (const { c, lat, lng } of punti) {
+      const m = L.marker([lat, lng], { icon: iconaPunto(c.stato) });
+      m.bindTooltip(`${c.evento || 'Segnalazione'} · id ${c.numero ?? '…'}`);
+      m.on('click', () => onApri(c));
+      m.addTo(layer);
+      coords.push([lat, lng]);
+    }
+    if (coords.length) map.fitBounds(coords, { padding: [40, 40], maxZoom: 15 });
+    setTimeout(() => map.invalidateSize(), 50);
+  }, [punti.length, filtro]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <>
+      <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
+      <Stato loading={loading} error={error} vuoto={!loading && !punti.length}>Nessuna segnalazione da mostrare sulla mappa.</Stato>
+      <div ref={elRef} className="radar-map" />
+      <p className="muted small">Tocca un punto per aprire la segnalazione. I punti senza GPS usano l’indirizzo del luogo protetto dell’utente.</p>
+    </>
+  );
+}

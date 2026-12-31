@@ -6,22 +6,25 @@ import { useQuery } from '@shared/hooks.js';
 import { LoginGate } from '@shared/LoginGate.jsx';
 import { ShellStaff } from '@shared/ShellStaff.jsx';
 import { AggiornaApp, AvvisoPermessi, InstallaBanner } from '@shared/permessi.jsx';
-import { Inbox, Send, Users, User, Archive } from '@shared/icons.jsx';
+import { Inbox, Send, Users, User, Archive, Radar as RadarIco, Phone } from '@shared/icons.jsx';
 import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
+import { Avatar } from '@shared/Avatar.jsx';
 import { StaffCom } from '@shared/StaffCom.jsx';
 import { Broadcast } from '@shared/Broadcast.jsx';
-import { UtenzaForm, UtenzeTable } from '@shared/Utenze.jsx';
+import { UtenzaForm } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
-import { perData } from '@shared/stati.js';
+import { perData, luogo } from '@shared/stati.js';
+import { Radar } from './Radar.jsx';
 
 const MENU = [
-  { key: 'comunicazioni', label: 'Comunicazioni', Ico: Inbox },
+  { key: 'comunicazioni', label: 'Segnalazioni', Ico: Inbox },
+  { key: 'radar', label: 'Radar', Ico: RadarIco },
   { key: 'comunica', label: 'Comunica', Ico: Send },
-  { key: 'responsabili', label: 'Responsabili', Ico: Users },
   { key: 'archivio', label: 'Archivio', Ico: Archive },
+  { key: 'responsabili', label: 'Responsabili', Ico: Users },
   { key: 'account', label: 'Account', Ico: User },
 ];
 const FILTRI = { tutte: 'Tutte', da_prendere: 'Da prendere', in_carico: 'In carico' };
@@ -32,7 +35,7 @@ const combacia = (c, filtro) => ({
   in_carico: !!c.presaSipol,
 }[filtro]);
 
-function Comunicazione({ c }) {
+function Comunicazione({ c, apertaIniziale }) {
   const { user } = useAuth();
   const [chiudi, setChiudi] = useState(false);
   const [nota, setNota] = useState('');
@@ -63,10 +66,10 @@ function Comunicazione({ c }) {
     </>
   );
 
-  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile />;
+  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile anchorId={`seg-${c.id}`} apertaIniziale={apertaIniziale} />;
 }
 
-function Comunicazioni({ onApriPermessi }) {
+function Comunicazioni({ onApriPermessi, focusId }) {
   const [filtro, setFiltro] = useState('tutte');
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
   // Le chiuse non compaiono qui: stanno in Archivio.
@@ -78,19 +81,19 @@ function Comunicazioni({ onApriPermessi }) {
       <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Comunicazione key={c.id} c={c} />)}
+      {lista.map((c) => <Comunicazione key={c.id} c={c} apertaIniziale={c.id === focusId} />)}
     </>
   );
 }
 
 // Archivio: segnalazioni chiuse trasmesse (sola consultazione).
-function Archivio() {
+function Archivio({ focusId }) {
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
   const lista = docs.filter((c) => c.stato === 'chiuso').sort(perData);
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere espandibile />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere espandibile anchorId={`seg-${c.id}`} apertaIniziale={c.id === focusId} />)}
     </>
   );
 }
@@ -98,11 +101,23 @@ function Archivio() {
 function Responsabili() {
   const [form, setForm] = useState(false);
   const { docs, loading, error } = useQuery(() => query(collection(db, 'users'), where('role', '==', 'responsabile')), []);
+  const lista = [...docs].sort((a, b) => `${a.cognome}${a.nome}`.localeCompare(`${b.cognome}${b.nome}`, 'it'));
   return (
     <>
       <button className="btn" style={{ marginBottom: '1rem' }} onClick={() => setForm(true)}>+ Nuovo responsabile</button>
       <Stato loading={loading} error={error} vuoto={!docs.length}>Nessun responsabile.</Stato>
-      {docs.length > 0 && <UtenzeTable utenze={docs} />}
+      {lista.map((r) => (
+        <div key={r.id} className="resp-card">
+          <Avatar src={r.avatar} size={48} />
+          <div className="resp-info">
+            <strong>{r.cognome} {r.nome}</strong>
+            <div className="muted small">{luogo(r)}</div>
+            {r.telefono && (
+              <a className="resp-tel" href={`tel:${String(r.telefono).replace(/\s/g, '')}`}><Phone size={15} /> {r.telefono}</a>
+            )}
+          </div>
+        </div>
+      ))}
       {form && <UtenzaForm ruoli={['responsabile']} onClose={() => setForm(false)} />}
     </>
   );
@@ -111,13 +126,19 @@ function Responsabili() {
 function Pagine() {
   const { user } = useAuth();
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('comunicazioni');
+  const [focusId, setFocusId] = useState(null);
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
+
+  // Dalla mappa Radar: apri la segnalazione (aperte in Segnalazioni, chiuse in Archivio).
+  const apriSegnalazione = (c) => { setFocusId(c.id); vai(c.stato === 'chiuso' ? 'archivio' : 'comunicazioni'); };
+
   return (
-    <ShellStaff menu={MENU} page={page} onNavigate={vai}>
-      {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} />}
+    <ShellStaff menu={MENU} page={page} onNavigate={(k) => { setFocusId(null); vai(k); }}>
+      {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} focusId={focusId} />}
+      {page === 'radar' && <Radar onApri={apriSegnalazione} />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
-      {page === 'archivio' && <Archivio />}
+      {page === 'archivio' && <Archivio focusId={focusId} />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Allegati } from './ui.jsx';
 import { Autore, AutoreNome } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
@@ -29,9 +29,15 @@ function Dettagli({ c }) {
 
 // Scheda di una segnalazione lato staff. Con `espandibile` usa il layout a card
 // apri/chiudi dell'app utente; altrimenti il layout classico.
-export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibile }) {
-  const [open, setOpen] = useState(false);
+export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibile, apertaIniziale, anchorId }) {
+  const [open, setOpen] = useState(!!apertaIniziale);
   const [chat, setChat] = useState(false);
+  const ref = useRef(null);
+
+  // Deep-link dalla mappa: apri e scorri fino alla scheda.
+  useEffect(() => {
+    if (apertaIniziale && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [apertaIniziale]);
   const avvisoChiuso = mio === 'zona'
     ? 'Apri la segnalazione (presa visione) per scrivere all\u2019utente.'
     : 'Prendi in carico per scrivere all\u2019utente.';
@@ -39,7 +45,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   if (espandibile) {
     const toggle = () => { const n = !open; setOpen(n); if (n) onVisualizza?.(); };
     return (
-      <article className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
+      <article ref={ref} id={anchorId} className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
         <div className="ecard-head" role="button" tabIndex={0}
           onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
           <span className="ecard-ico"><FileText size={22} /></span>
