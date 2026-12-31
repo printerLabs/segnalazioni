@@ -4,27 +4,35 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { db } from '@shared/firebase.js';
 import { useQuery } from '@shared/hooks.js';
-import { Stato } from '@shared/ui.jsx';
-import { Tabs } from '@shared/ui.jsx';
+import { Stato, Tabs } from '@shared/ui.jsx';
 
 const FILTRI = { tutti: 'Tutti', aperti: 'Aperti', chiuso: 'Chiusi' };
-const COLORE = (stato) => (stato === 'chiuso' ? '#2e7d32' : stato === 'rifiutato' ? '#c62828' : '#f9a825');
 
 // Centro di default (Desenzano del Garda) se non ci sono punti.
 const CENTRO = [45.4686, 10.5353];
 
+const SHIELD = '<svg class="rpin-shield" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4 5.5v5.2c0 4.9 3.4 8.2 8 9.3 4.6-1.1 8-4.4 8-9.3V5.5z"/></svg>';
+
+// Stato del punto: chiuso (verde), in corso (presa in carico, radar rosso), rifiutato (rosso), aperto (giallo, radar).
+function statoPunto(c) {
+  if (c.stato === 'chiuso') return 'chiuso';
+  if (c.stato === 'rifiutato') return 'rifiutato';
+  if (c.presaSipol) return 'corso';
+  return 'aperto';
+}
+
 function iconaPunto(stato) {
-  const c = COLORE(stato);
+  const pulse = stato === 'aperto' || stato === 'corso' ? ' pulse' : '';
   return L.divIcon({
-    className: 'radar-pin',
-    html: `<span style="background:${c}"></span>`,
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
+    className: '',
+    html: `<div class="rpin rpin-${stato}${pulse}"><span class="rpin-ring"></span>${SHIELD}</div>`,
+    iconSize: [38, 38],
+    iconAnchor: [19, 19],
   });
 }
 
 export function Radar({ onApri }) {
-  const [filtro, setFiltro] = useState('tutti');
+  const [filtro, setFiltro] = useState('aperti');
   const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da luogoProtetto)
   const elRef = useRef(null);
   const mapRef = useRef(null);
@@ -74,7 +82,7 @@ export function Radar({ onApri }) {
     layer.clearLayers();
     const coords = [];
     for (const { c, lat, lng } of punti) {
-      const m = L.marker([lat, lng], { icon: iconaPunto(c.stato) });
+      const m = L.marker([lat, lng], { icon: iconaPunto(statoPunto(c)) });
       m.bindTooltip(`${c.evento || 'Segnalazione'} · id ${c.numero ?? '…'}`);
       m.on('click', () => onApri(c));
       m.addTo(layer);

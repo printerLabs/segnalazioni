@@ -363,8 +363,24 @@ body { min-height: 100vh; }
 
 /* Radar: mappa segnalazioni (stazione) */
 .radar-map { height: 62vh; min-height: 320px; width: 100%; border-radius: 12px; overflow: hidden; border: 1px solid #dfe3ea; margin: .4rem 0; position: relative; z-index: 0; isolation: isolate; }
-.radar-pin span { display: block; width: 18px; height: 18px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
 .leaflet-container { font: inherit; }
+
+/* Punto mappa a forma di scudo, con cerchio radar pulsante */
+.rpin { position: relative; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; }
+.rpin-shield { position: relative; z-index: 2; width: 26px; height: 26px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); }
+.rpin-ring { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; z-index: 1; opacity: 0; }
+.rpin.pulse .rpin-ring { animation: rpin-radar 1.6s ease-out infinite; }
+@keyframes rpin-radar { 0% { transform: scale(.5); opacity: .75; } 70% { transform: scale(2.6); opacity: 0; } 100% { opacity: 0; } }
+/* chiuso: scudo verde, nessun radar */
+.rpin-chiuso .rpin-shield { color: #2e7d32; }
+/* aperto: scudo giallo + radar giallo pulsante */
+.rpin-aperto .rpin-shield { color: #f9a825; }
+.rpin-aperto .rpin-ring { background: #f9a825; }
+/* operazione in corso: scudo blu + radar rosso pulsante */
+.rpin-corso .rpin-shield { color: #1565c0; }
+.rpin-corso .rpin-ring { background: #e53935; }
+/* rifiutato: scudo rosso */
+.rpin-rifiutato .rpin-shield { color: #c62828; }
 
 /* Card responsabile (stazione) */
 .resp-card { display: flex; align-items: center; gap: .7rem; padding: .6rem; border: 1px solid #e6e9ef; border-radius: 12px; margin-bottom: .5rem; background: #fff; }
