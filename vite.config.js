@@ -40,33 +40,18 @@ function appFiles(app, meta, fbConfig) {
   const sw = `importScripts('https://www.gstatic.com/firebasejs/${fbVersion}/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/${fbVersion}/firebase-messaging-compat.js');
 firebase.initializeApp(${JSON.stringify(fbConfig)});
-const messaging = firebase.messaging();
+firebase.messaging(); // mostra in automatico il payload "notification" quando l'app è in background
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', () => {});
-// Messaggio "data-only" ricevuto con app chiusa: mostra la notifica + pallino sull'icona.
-messaging.onBackgroundMessage((payload) => {
-  const d = payload.data || {};
-  const link = d.link || '/?n=avvisi';
-  if (self.navigator && self.navigator.setAppBadge) self.navigator.setAppBadge().catch(() => {});
-  return self.registration.showNotification(d.title || 'Avviso', {
-    body: d.body || '', icon: d.icon || '/icon.svg', badge: '/badge.svg',
-    tag: link, renotify: true, requireInteraction: true,
-    vibrate: [180, 80, 180, 80, 240], silent: false, data: { link },
-  });
+// All'arrivo di una push (app chiusa): la notifica la mostra il sistema; qui aggiungo il pallino sull'icona.
+self.addEventListener('push', (e) => {
+  if (self.navigator && self.navigator.setAppBadge) e.waitUntil(self.navigator.setAppBadge().catch(() => {}));
 });
-// Click sulla notifica: pulisce il pallino, apre (o porta in primo piano) l'app sul messaggio.
-self.addEventListener('notificationclick', (e) => {
-  e.notification.close();
+// Click sulla notifica: pulisce il pallino. L'apertura dell'app sul messaggio la gestisce
+// Firebase tramite fcmOptions.link (così non si apre due volte).
+self.addEventListener('notificationclick', () => {
   if (self.navigator && self.navigator.clearAppBadge) self.navigator.clearAppBadge().catch(() => {});
-  const link = (e.notification.data && e.notification.data.link) || '/?n=avvisi';
-  e.waitUntil((async () => {
-    const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of cs) {
-      if ('focus' in c) { try { if (c.navigate) await c.navigate(link); } catch (err) { /* ignora */ } return c.focus(); }
-    }
-    return self.clients.openWindow(link);
-  })());
 });
 `;
   const files = {

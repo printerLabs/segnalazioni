@@ -24,11 +24,24 @@ async function push(userDocs, title, body, link = '/?n=avvisi') {
   }
   for (let i = 0; i < voci.length; i += 500) {
     const gruppo = voci.slice(i, i + 500);
-    // Messaggio "data-only": il service worker mostra la notifica e gestisce il click (apre l'app sul messaggio).
+    const tit = String(title || 'Avviso');
+    const msg = String(body || '');
+    // Payload "notification": lo mostra il sistema (arriva anche ad app chiusa, iPhone inclusi).
+    // Lo stile è in webpush.notification; il click apre l'app sul messaggio via fcmOptions.link.
     const res = await admin.messaging().sendEachForMulticast({
       tokens: gruppo.map((v) => v.token),
-      data: { title: String(title || ''), body: String(body || ''), link, icon: '/icon.svg' },
-      webpush: { headers: { Urgency: 'high' }, fcmOptions: { link } },
+      notification: { title: tit, body: msg },
+      data: { link, icon: '/icon.svg' },
+      webpush: {
+        headers: { Urgency: 'high', TTL: '86400' },
+        notification: {
+          title: tit, body: msg,
+          icon: '/icon.svg', badge: '/badge.svg',
+          vibrate: [180, 80, 180, 80, 240],
+          requireInteraction: true, tag: link, renotify: true,
+        },
+        fcmOptions: { link },
+      },
     });
     // Rimuove i token non piu' validi (app disinstallata, permesso revocato).
     await Promise.all(res.responses.map((r, j) => {
