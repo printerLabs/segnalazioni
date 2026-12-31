@@ -211,9 +211,6 @@ function Riga({ u, coordinatore, modello }) {
           onClick={() => azione({ disconnetti: true }, 'Utente disconnesso.', 'Disconnettere questo utente?')}>
           <Unplug size={20} />
         </button>
-        <button type="button" className="btn-ico" disabled={busy} title="Modifica indirizzo" aria-label="Modifica indirizzo" onClick={() => setModInd((v) => !v)}>
-          <Pencil size={20} />
-        </button>
         <button type="button" className="btn-ico" disabled={busy} title="Cambia numero" aria-label="Cambia numero" onClick={cambiaNumero}>
           <ArrowRightLeft size={20} />
         </button>
@@ -228,6 +225,9 @@ function Riga({ u, coordinatore, modello }) {
         <button type="button" className="btn-ico wa" title="Invia WhatsApp" aria-label="WhatsApp"
           onClick={() => invia('wa', u.telefono, componiInvito(modello, u, coordinatore))}>
           <WhatsApp size={20} />
+        </button>
+        <button type="button" className="btn-ico" disabled={busy} title="Modifica indirizzo" aria-label="Modifica indirizzo" onClick={() => setModInd((v) => !v)}>
+          <Pencil size={20} />
         </button>
         <button type="button" className="btn-ico danger" disabled={busy} title="Cancella utente" aria-label="Cancella utente"
           onClick={() => azione({ elimina: true }, 'Utente cancellato.', `Cancellare definitivamente ${u.cognome} ${u.nome}? L\u2019operazione non è reversibile.`)}>
