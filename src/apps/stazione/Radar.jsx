@@ -41,10 +41,23 @@ async function geocodifica(q) {
   return null;
 }
 
+// Legge il luogo protetto dell'utente: coordinate salvate o, in mancanza, geocodifica l'indirizzo.
+async function coordLuogoProtetto(uid) {
+  try {
+    const s = await getDoc(doc(db, 'users', uid));
+    const lp = s.data()?.luogoProtetto;
+    if (lp?.lat != null) return { lat: Number(lp.lat), lng: Number(lp.lng) };
+    if (lp?.via) return await geocodifica([lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' '));
+  } catch { /* lettura negata o rete: si prova l'indirizzo del task */ }
+  return null;
+}
+
 export function Radar({ onApri }) {
   const [filtro, setFiltro] = useState('aperti');
-  const [extra, setExtra] = useState({}); // uid -> {lat,lng} | null  (da "Proteggi il tuo luogo")
-  const avviatiRef = useRef(new Set()); // uid già in elaborazione (evita richieste doppie)
+  const [coords, setCoords] = useState({}); // taskId -> {lat,lng} | null
+  const lpRef = useRef({}); // uid -> {lat,lng} | null  (cache luogo protetto)
+  const runRef = useRef(false);
+  const [tick, bump] = useState(0);
   const elRef = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -54,39 +67,40 @@ export function Radar({ onApri }) {
     []
   );
 
-  // Coordinate di un task: usa quelle inserite nel task; altrimenti quelle dell'indirizzo
-  // salvato dall'utente in "Proteggi il tuo luogo" (luogoProtetto). Se il luogo protetto
-  // è stato salvato senza coordinate, si geocodifica l'indirizzo (via/numero + comune).
+  // Coordinate di un task, in ordine: 1) quelle inserite nel task (GPS);
+  // 2) il luogo protetto dell'utente; 3) l'indirizzo scritto nel task (via/civico + comune).
+  // Elaborazione sequenziale per rispettare il limite di Nominatim (~1 richiesta/secondo).
   useEffect(() => {
-    const mancanti = [...new Set(docs.filter((c) => c.coordinate?.lat == null && c.uid).map((c) => c.uid))];
-    mancanti.forEach(async (uid) => {
-      if (avviatiRef.current.has(uid)) return;
-      avviatiRef.current.add(uid);
-      try {
-        const s = await getDoc(doc(db, 'users', uid));
-        const lp = s.data()?.luogoProtetto;
-        if (lp?.lat != null) { setExtra((p) => ({ ...p, [uid]: { lat: Number(lp.lat), lng: Number(lp.lng) } })); return; }
-        if (!lp?.via) { setExtra((p) => ({ ...p, [uid]: null })); return; } // nessun luogo protetto
-        const q = [lp.via, lp.numero, lp.comune, 'Italia'].filter(Boolean).join(' ');
+    if (runRef.current) return;
+    const pend = docs.filter((c) => c.coordinate?.lat == null && coords[c.id] === undefined);
+    if (!pend.length) return;
+    runRef.current = true;
+    let stop = false;
+    (async () => {
+      for (const c of pend) {
+        if (stop) break;
         let co = null;
-        for (let i = 0; i < 3 && !co; i++) { // ritenta: Nominatim può fallire in modo transitorio
-          co = await geocodifica(q);
-          if (!co) await new Promise((r) => setTimeout(r, 1200));
+        if (c.uid) {
+          if (lpRef.current[c.uid] === undefined) { lpRef.current[c.uid] = await coordLuogoProtetto(c.uid); await new Promise((r) => setTimeout(r, 300)); }
+          co = lpRef.current[c.uid];
         }
-        if (co) setExtra((p) => ({ ...p, [uid]: co }));
-        else { avviatiRef.current.delete(uid); setExtra((p) => ({ ...p, [uid]: null })); } // consenti un nuovo tentativo
-      } catch {
-        avviatiRef.current.delete(uid); // errore di rete: riprova al prossimo aggiornamento
-        setExtra((p) => ({ ...p, [uid]: null }));
+        if (!co && (c.indirizzo || c.comuneNome)) {
+          co = await geocodifica([c.indirizzo, c.comuneNome, 'Italia'].filter(Boolean).join(', '));
+          await new Promise((r) => setTimeout(r, 1100));
+        }
+        if (!stop) setCoords((p) => ({ ...p, [c.id]: co }));
       }
-    });
-  }, [docs]); // eslint-disable-line react-hooks/exhaustive-deps
+      runRef.current = false;
+      if (!stop) bump((n) => n + 1); // elabora eventuali task arrivati nel frattempo
+    })();
+    return () => { stop = true; };
+  }, [docs, tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const match = (c) => filtro === 'tutti' || (filtro === 'chiuso' ? c.stato === 'chiuso' : c.stato !== 'chiuso');
   const punti = docs
     .filter(match)
     .map((c) => {
-      const co = c.coordinate?.lat != null ? c.coordinate : extra[c.uid];
+      const co = c.coordinate?.lat != null ? c.coordinate : coords[c.id];
       if (!co) return null;
       const lat = Number(co.lat);
       const lng = Number(co.lng);
@@ -95,7 +109,7 @@ export function Radar({ onApri }) {
     .filter(Boolean);
   const totali = docs.filter(match).length;
   const senzaPos = totali - punti.length;
-  const inRicerca = docs.some((c) => match(c) && c.coordinate?.lat == null && c.uid && extra[c.uid] === undefined);
+  const inRicerca = docs.some((c) => match(c) && c.coordinate?.lat == null && coords[c.id] === undefined);
   const sig = punti.map((p) => `${p.c.id}:${p.lat.toFixed(5)},${p.lng.toFixed(5)}:${statoPunto(p.c)}`).join('|');
 
   // Inizializza la mappa una sola volta.
@@ -137,7 +151,7 @@ export function Radar({ onApri }) {
       </div>
       <Stato loading={loading} error={error} vuoto={!loading && !totali}>Nessuna segnalazione.</Stato>
       <div ref={elRef} className="radar-map" />
-      <p className="muted small">Tocca un punto per aprire la segnalazione. I task senza coordinate GPS usano l’indirizzo di “Proteggi il tuo luogo” dell’utente. «Senza posizione» = task senza coordinate e senza luogo protetto.</p>
+      <p className="muted small">Tocca un punto per aprire la segnalazione. Posizione: coordinate GPS del task → luogo protetto dell’utente → indirizzo scritto nel task. «Senza posizione» = nessuna delle tre disponibile.</p>
     </>
   );
 }
