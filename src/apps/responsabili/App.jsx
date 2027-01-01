@@ -13,7 +13,7 @@ import { Account } from '@shared/Account.jsx';
 import { useLista } from '@shared/Geo.jsx';
 import { GestioneUtenti } from './Utenti.jsx';
 import { Broadcast } from '@shared/Broadcast.jsx';
-import { StaffCom } from '@shared/StaffCom.jsx';
+import { StaffCom, staffNonLetto } from '@shared/StaffCom.jsx';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
 import { attivaPush } from '@shared/push.js';
 import { area, perData } from '@shared/stati.js';
@@ -140,8 +140,12 @@ function Pagine() {
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('messaggi');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
+  const { docs: tutte } = useQuery(() => (zona ? query(collection(db, 'comunicazioni'), where('zona', '==', zona)) : null), [zona]);
+  const nlHome = tutte.filter((c) => c.stato !== 'chiuso' && staffNonLetto(c, 'zona')).length;
+  const nlArch = tutte.filter((c) => c.stato === 'chiuso' && staffNonLetto(c, 'zona')).length;
+  const menu = MENU.map((m) => (m.key === 'messaggi' ? { ...m, count: nlHome } : m.key === 'archivio' ? { ...m, count: nlArch } : m));
   return (
-    <ShellStaff menu={MENU} page={page} onNavigate={vai} sub={zona ? area(profile) : null}>
+    <ShellStaff menu={menu} page={page} onNavigate={vai} sub={zona ? area(profile) : null}>
       {page !== 'account' && !zona && <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>}
       {page === 'messaggi' && zona && <Messaggi zona={zona} onApriPermessi={() => vai('account')} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}

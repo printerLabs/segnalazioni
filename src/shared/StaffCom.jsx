@@ -1,12 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { collection, query, where } from 'firebase/firestore';
-import { db } from './firebase.js';
-import { useQuery } from './hooks.js';
+import { callFn } from './firebase.js';
 import { Allegati } from './ui.jsx';
 import { Autore, AutoreNome } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
 import { StatoBadge, Consegna, MapPin, FileText, ChevronDown } from './icons.jsx';
 import { dataBreve, CLASSE_STATO } from './stati.js';
+
+const ms = (t) => t?.toMillis?.() ?? 0;
+
+// Non letto per lo staff: l'ultimo messaggio è di un altro ruolo e arrivato dopo l'ultima apertura.
+// Fallback per i task esistenti senza i nuovi campi: vale il report iniziale dell'utente.
+export function staffNonLetto(c, mio) {
+  const key = mio === 'zona' ? 'vistoZona' : mio === 'sipol' ? 'vistoSipol' : null;
+  if (!key) return false;
+  const da = c.ultimoMsgDa || 'utente';
+  const at = c.ultimoMsgAt || c.createdAt;
+  return da !== mio && ms(at) > ms(c[key]);
+}
 
 function Prio({ p }) {
   if (!p) return null;
@@ -37,24 +47,20 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   const [chat, setChat] = useState(false);
   const ref = useRef(null);
 
-  // Indicatore "non letto" per lo staff: messaggi da altri ruoli ancora da leggere.
-  // All'apertura la chat li segna letti e il pallino sparisce.
-  const { docs: nonLetti } = useQuery(
-    () => query(collection(db, 'comunicazioni', c.id, 'messaggi'), where('letto', '==', false)),
-    [c.id]
-  );
-  const haNonLetti = nonLetti.some((m) => m.da !== mio);
+  // Indicatore "non letto" per lo staff; all'apertura segna "visto" e il pallino sparisce.
+  const haNonLetti = staffNonLetto(c, mio);
+  const segnaVisto = () => { if (mio === 'zona' || mio === 'sipol') callFn('segnaVisto', { comId: c.id }).catch(() => {}); };
 
-  // Deep-link dalla mappa: apri e scorri fino alla scheda.
+  // Deep-link dalla mappa: apri, scorri fino alla scheda e segna visto.
   useEffect(() => {
-    if (apertaIniziale && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, [apertaIniziale]);
+    if (apertaIniziale && ref.current) { ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); segnaVisto(); }
+  }, [apertaIniziale]); // eslint-disable-line react-hooks/exhaustive-deps
   const avvisoChiuso = mio === 'zona'
     ? 'Apri la segnalazione (presa visione) per scrivere all\u2019utente.'
     : 'Prendi in carico per scrivere all\u2019utente.';
 
   if (espandibile) {
-    const toggle = () => { const n = !open; setOpen(n); if (n) onVisualizza?.(); };
+    const toggle = () => { const n = !open; setOpen(n); if (n) { onVisualizza?.(); segnaVisto(); } };
     return (
       <article ref={ref} id={anchorId} className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
         <div className="ecard-head" role="button" tabIndex={0}
@@ -86,7 +92,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
     );
   }
 
-  const apriChat = () => { setChat((v) => !v); if (!chat) onVisualizza?.(); };
+  const apriChat = () => { setChat((v) => !v); if (!chat) { onVisualizza?.(); segnaVisto(); } };
   return (
     <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
       <div className="autore small"><strong><AutoreNome uid={c.uid} staff /></strong></div>

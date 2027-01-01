@@ -176,6 +176,12 @@ exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', asy
   const com = (await db.doc(`comunicazioni/${event.params.id}`).get()).data();
   if (!com) return null;
 
+  // Segna l'ultimo messaggio sul documento: serve al pallino "non letto" lato staff.
+  await db.doc(`comunicazioni/${event.params.id}`).set(
+    { ultimoMsgAt: m.createdAt || FieldValue.serverTimestamp(), ultimoMsgDa: m.da || '' },
+    { merge: true },
+  );
+
   if (m.da === 'utente') {
     const dest = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === com.zona);
     if (com.presaSipol) dest.push(...(await utentiConRuolo('stazione')));
@@ -496,5 +502,24 @@ exports.aggiornaUtenteResp = onCall(async (req) => {
   catch (e) { throw authErr(e); }
   if (Object.keys(upd).length) await ref.set(upd, { merge: true });
   if (disconnetti || sblocca || nuovoTel) await admin.auth().revokeRefreshTokens(uid);
+  return { ok: true };
+});
+
+// Segna una segnalazione come "vista" dal ruolo che chiama (per il pallino non letto).
+exports.segnaVisto = onCall(async (req) => {
+  const role = req.auth?.token.role;
+  const comId = String(req.data?.comId || '');
+  if (!comId) throw new HttpsError('invalid-argument', 'comId mancante.');
+  const key = role === 'responsabile' ? 'vistoZona' : role === 'stazione' ? 'vistoSipol' : role === 'utente' ? 'vistoUtente' : null;
+  if (!key) throw new HttpsError('permission-denied', 'Operazione non consentita.');
+  const ref = db.doc(`comunicazioni/${comId}`);
+  const com = (await ref.get()).data();
+  if (!com) throw new HttpsError('not-found', 'Segnalazione inesistente.');
+  if (role === 'utente' && com.uid !== req.auth.uid) throw new HttpsError('permission-denied', 'Non autorizzato.');
+  if (role === 'responsabile') {
+    const resp = (await db.doc(`users/${req.auth.uid}`).get()).data() || {};
+    if (resp.zona !== com.zona) throw new HttpsError('permission-denied', 'Segnalazione non nella tua zona.');
+  }
+  await ref.set({ [key]: FieldValue.serverTimestamp() }, { merge: true });
   return { ok: true };
 });

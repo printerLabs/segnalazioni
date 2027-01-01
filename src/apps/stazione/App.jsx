@@ -11,7 +11,7 @@ import { usePaginaStorica } from '@shared/nav.js';
 import { ConfermaEsci } from '@shared/ConfermaEsci.jsx';
 import { Account } from '@shared/Account.jsx';
 import { Avatar } from '@shared/Avatar.jsx';
-import { StaffCom } from '@shared/StaffCom.jsx';
+import { StaffCom, staffNonLetto } from '@shared/StaffCom.jsx';
 import { Broadcast } from '@shared/Broadcast.jsx';
 import { UtenzaForm } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
@@ -132,8 +132,14 @@ function Pagine() {
   // Dalla mappa Radar: apri la segnalazione (aperte in Segnalazioni, chiuse in Archivio).
   const apriSegnalazione = (c) => { setFocusId(c.id); vai(c.stato === 'chiuso' ? 'archivio' : 'comunicazioni'); };
 
+  // Pallino "non letto" sui badge nav (Segnalazioni e Archivio).
+  const { docs: tutte } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
+  const nlOpen = tutte.filter((c) => c.stato !== 'chiuso' && staffNonLetto(c, 'sipol')).length;
+  const nlArch = tutte.filter((c) => c.stato === 'chiuso' && staffNonLetto(c, 'sipol')).length;
+  const menu = MENU.map((m) => (m.key === 'comunicazioni' ? { ...m, count: nlOpen } : m.key === 'archivio' ? { ...m, count: nlArch } : m));
+
   return (
-    <ShellStaff menu={MENU} page={page} onNavigate={(k) => { setFocusId(null); vai(k); }}>
+    <ShellStaff menu={menu} page={page} onNavigate={(k) => { setFocusId(null); vai(k); }}>
       {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} focusId={focusId} />}
       {page === 'radar' && <Radar onApri={apriSegnalazione} />}
       {page === 'comunica' && <Broadcast ambito="comune" />}

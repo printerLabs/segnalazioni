@@ -101,6 +101,8 @@ export function Nuova({ onDone }) {
         allegati,
         ...geoDi(profile),
         consegna: 'inviato',
+        ultimoMsgAt: serverTimestamp(),
+        ultimoMsgDa: 'utente',
         stato: 'in_attesa',
         accettataZona: null,
         presaSipol: null,
