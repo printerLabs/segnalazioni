@@ -42,19 +42,21 @@ function Dettagli({ c }) {
 
 // Scheda di una segnalazione lato staff. Con `espandibile` usa il layout a card
 // apri/chiudi dell'app utente; altrimenti il layout classico.
-export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibile, apertaIniziale, anchorId }) {
+export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibile, apertaIniziale, evidenzia, anchorId }) {
   const [open, setOpen] = useState(!!apertaIniziale);
   const [chat, setChat] = useState(false);
   const ref = useRef(null);
 
-  // Indicatore "non letto" per lo staff; all'apertura segna "visto" e il pallino sparisce.
+  // Indicatore "non letto" per lo staff; all'apertura MANUALE segna "visto" e il pallino sparisce.
   const haNonLetti = staffNonLetto(c, mio);
   const segnaVisto = () => { if (mio === 'zona' || mio === 'sipol') callFn('segnaVisto', { comId: c.id }).catch(() => {}); };
 
-  // Deep-link dalla mappa: apri, scorri fino alla scheda e segna visto.
+  // Da mappa (apertaIniziale): apri, scorri e segna visto.
+  // Da notifica (evidenzia): solo scorri; il task resta chiuso e la notifica resta finché non lo apri a mano.
   useEffect(() => {
-    if (apertaIniziale && ref.current) { ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); segnaVisto(); }
-  }, [apertaIniziale]); // eslint-disable-line react-hooks/exhaustive-deps
+    if ((apertaIniziale || evidenzia) && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (apertaIniziale) segnaVisto();
+  }, [apertaIniziale, evidenzia]); // eslint-disable-line react-hooks/exhaustive-deps
   const avvisoChiuso = mio === 'zona'
     ? 'Apri la segnalazione (presa visione) per scrivere all\u2019utente.'
     : 'Prendi in carico per scrivere all\u2019utente.';
@@ -62,7 +64,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   if (espandibile) {
     const toggle = () => { const n = !open; setOpen(n); if (n) { onVisualizza?.(); segnaVisto(); } };
     return (
-      <article ref={ref} id={anchorId} className={`ecard ${open ? 'open' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
+      <article ref={ref} id={anchorId} className={`ecard ${open ? 'open' : ''} ${evidenzia && !open ? 'evidenzia' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
         <div className="ecard-head" role="button" tabIndex={0}
           onClick={toggle} onKeyDown={(e) => (e.key === 'Enter' ? toggle() : null)}>
           <span className="ecard-ico"><FileText size={22} /></span>
@@ -94,7 +96,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
 
   const apriChat = () => { setChat((v) => !v); if (!chat) { onVisualizza?.(); segnaVisto(); } };
   return (
-    <article className={`card ${CLASSE_STATO[c.stato] || ''}`}>
+    <article ref={ref} id={anchorId} className={`card ${evidenzia && !chat ? 'evidenzia' : ''} ${CLASSE_STATO[c.stato] || ''}`}>
       <div className="autore small"><strong><AutoreNome uid={c.uid} staff /></strong></div>
       <header className="card-head">
         <time>{dataBreve(c.createdAt)} · id: {c.numero ?? '…'}</time>

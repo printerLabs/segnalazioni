@@ -35,7 +35,7 @@ const combacia = (c, filtro) => ({
   in_carico: !!c.presaSipol,
 }[filtro]);
 
-function Comunicazione({ c, apertaIniziale }) {
+function Comunicazione({ c, apertaIniziale, evidenzia }) {
   const { user } = useAuth();
   const [chiudi, setChiudi] = useState(false);
   const [nota, setNota] = useState('');
@@ -66,10 +66,10 @@ function Comunicazione({ c, apertaIniziale }) {
     </>
   );
 
-  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile anchorId={`seg-${c.id}`} apertaIniziale={apertaIniziale} />;
+  return <StaffCom c={c} mio="sipol" puoScrivere={!!c.presaSipol} azioni={azioni} espandibile anchorId={`seg-${c.id}`} apertaIniziale={apertaIniziale} evidenzia={evidenzia} />;
 }
 
-function Comunicazioni({ onApriPermessi, focusId }) {
+function Comunicazioni({ onApriPermessi, focusId, focusApri }) {
   const [filtro, setFiltro] = useState('tutte');
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
   // Le chiuse non compaiono qui: stanno in Archivio.
@@ -81,19 +81,19 @@ function Comunicazioni({ onApriPermessi, focusId }) {
       <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Comunicazione key={c.id} c={c} apertaIniziale={c.id === focusId} />)}
+      {lista.map((c) => <Comunicazione key={c.id} c={c} apertaIniziale={c.id === focusId && focusApri} evidenzia={c.id === focusId && !focusApri} />)}
     </>
   );
 }
 
 // Archivio: segnalazioni chiuse trasmesse (sola consultazione).
-function Archivio({ focusId }) {
+function Archivio({ focusId, focusApri }) {
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
   const lista = docs.filter((c) => c.stato === 'chiuso').sort(perData);
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere espandibile anchorId={`seg-${c.id}`} apertaIniziale={c.id === focusId} />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="sipol" puoScrivere espandibile anchorId={`seg-${c.id}`} apertaIniziale={c.id === focusId && focusApri} evidenzia={c.id === focusId && !focusApri} />)}
     </>
   );
 }
@@ -127,22 +127,25 @@ function Pagine() {
   const { user } = useAuth();
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('comunicazioni');
   const [focusId, setFocusId] = useState(null);
+  const [focusApri, setFocusApri] = useState(false);
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
 
   // Dalla mappa Radar: apri la segnalazione (aperte in Segnalazioni, chiuse in Archivio).
-  const apriSegnalazione = (c) => { setFocusId(c.id); vai(c.stato === 'chiuso' ? 'archivio' : 'comunicazioni'); };
+  const apriSegnalazione = (c) => { setFocusId(c.id); setFocusApri(true); vai(c.stato === 'chiuso' ? 'archivio' : 'comunicazioni'); };
 
   // Pallino "non letto" sui badge nav (Segnalazioni e Archivio).
   const { docs: tutte } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
 
-  // Notifica da un messaggio: apre la segnalazione (Archivio se chiusa, altrimenti la lista).
+  // Notifica da un messaggio: va alla pagina e scorre al task, che resta CHIUSO con la notifica
+  // finché non lo apri a mano. Chiuso o non trovato -> Archivio.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
     if (p.get('n') === 'task' && p.get('c') && tutte.length) {
       const id = p.get('c');
       const t = tutte.find((x) => x.id === id);
       setFocusId(id);
-      vai(t && t.stato !== 'chiuso' ? 'comunicazioni' : 'archivio'); // chiuso o non trovato -> Archivio
+      setFocusApri(false);
+      vai(t && t.stato !== 'chiuso' ? 'comunicazioni' : 'archivio');
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [tutte]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -153,11 +156,11 @@ function Pagine() {
 
   return (
     <ShellStaff menu={menu} page={page} onNavigate={(k) => { setFocusId(null); vai(k); }}>
-      {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} focusId={focusId} />}
+      {page === 'comunicazioni' && <Comunicazioni onApriPermessi={() => vai('account')} focusId={focusId} focusApri={focusApri} />}
       {page === 'radar' && <Radar onApri={apriSegnalazione} />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
-      {page === 'archivio' && <Archivio focusId={focusId} />}
+      {page === 'archivio' && <Archivio focusId={focusId} focusApri={focusApri} />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>

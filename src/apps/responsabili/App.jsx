@@ -36,7 +36,7 @@ const combacia = (c, filtro) => ({
   rifiutate: c.stato === 'rifiutato',
 }[filtro]);
 
-function Messaggio({ c, priorita, motivazioni, apertaIniziale }) {
+function Messaggio({ c, priorita, motivazioni, evidenzia }) {
   const { user } = useAuth();
   const [rifiuto, setRifiuto] = useState(false);
   const [accetto, setAccetto] = useState(false);
@@ -94,7 +94,7 @@ function Messaggio({ c, priorita, motivazioni, apertaIniziale }) {
     </>
   );
 
-  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile anchorId={`seg-${c.id}`} apertaIniziale={apertaIniziale} />;
+  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile anchorId={`seg-${c.id}`} evidenzia={evidenzia} />;
 }
 
 function Messaggi({ zona, onApriPermessi, focusId }) {
@@ -118,7 +118,7 @@ function Messaggi({ zona, onApriPermessi, focusId }) {
       <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} apertaIniziale={c.id === focusId} />)}
+      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} evidenzia={c.id === focusId} />)}
     </>
   );
 }
@@ -130,7 +130,7 @@ function Archivio({ zona, focusId }) {
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere espandibile anchorId={`seg-${c.id}`} apertaIniziale={c.id === focusId} />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere espandibile anchorId={`seg-${c.id}`} evidenzia={c.id === focusId} />)}
     </>
   );
 }
