@@ -153,7 +153,7 @@ function Pagine() {
       const id = p.get('c');
       const t = tutte.find((x) => x.id === id);
       setFocusId(id);
-      vai(t && t.stato === 'chiuso' ? 'archivio' : 'messaggi');
+      vai(t && t.stato !== 'chiuso' ? 'messaggi' : 'archivio'); // chiuso o non trovato -> Archivio
       window.history.replaceState({}, '', window.location.pathname);
     }
   }, [tutte]); // eslint-disable-line react-hooks/exhaustive-deps
