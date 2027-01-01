@@ -185,7 +185,8 @@ exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', asy
   if (m.da === 'utente') {
     const dest = (await utentiConRuolo('responsabile')).filter((d) => d.get('zona') === com.zona);
     if (com.presaSipol) dest.push(...(await utentiConRuolo('stazione')));
-    return push(dest, 'Nuovo messaggio', breve(m.testo));
+    // Deep link staff: apre la segnalazione (in Archivio se chiusa, altrimenti nella lista).
+    return push(dest, 'Nuovo messaggio', breve(m.testo), `/?n=task&c=${event.params.id}`);
   }
   const a = await db.doc(`users/${com.uid}`).get();
   await avviso(com.uid, 'Nuovo messaggio', breve(m.testo), event.params.id);

@@ -134,6 +134,19 @@ function Pagine() {
 
   // Pallino "non letto" sui badge nav (Segnalazioni e Archivio).
   const { docs: tutte } = useQuery(() => query(collection(db, 'comunicazioni'), where('trasmessaSipol', '==', true)), []);
+
+  // Notifica da un messaggio: apre la segnalazione (Archivio se chiusa, altrimenti la lista).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('n') === 'task' && p.get('c') && tutte.length) {
+      const id = p.get('c');
+      const t = tutte.find((x) => x.id === id);
+      setFocusId(id);
+      vai(t && t.stato === 'chiuso' ? 'archivio' : 'comunicazioni');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [tutte]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const nlOpen = tutte.filter((c) => c.stato !== 'chiuso' && staffNonLetto(c, 'sipol')).length;
   const nlArch = tutte.filter((c) => c.stato === 'chiuso' && staffNonLetto(c, 'sipol')).length;
   const menu = MENU.map((m) => (m.key === 'comunicazioni' ? { ...m, count: nlOpen } : m.key === 'archivio' ? { ...m, count: nlArch } : m));

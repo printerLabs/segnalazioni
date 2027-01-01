@@ -36,7 +36,7 @@ const combacia = (c, filtro) => ({
   rifiutate: c.stato === 'rifiutato',
 }[filtro]);
 
-function Messaggio({ c, priorita, motivazioni }) {
+function Messaggio({ c, priorita, motivazioni, apertaIniziale }) {
   const { user } = useAuth();
   const [rifiuto, setRifiuto] = useState(false);
   const [accetto, setAccetto] = useState(false);
@@ -94,10 +94,10 @@ function Messaggio({ c, priorita, motivazioni }) {
     </>
   );
 
-  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile />;
+  return <StaffCom c={c} mio="zona" puoScrivere={c.consegna === 'visualizzato'} azioni={azioni} onVisualizza={visualizza} espandibile anchorId={`seg-${c.id}`} apertaIniziale={apertaIniziale} />;
 }
 
-function Messaggi({ zona, onApriPermessi }) {
+function Messaggi({ zona, onApriPermessi, focusId }) {
   const [filtro, setFiltro] = useState('tutte');
   const { voci } = useLista('priorita', null);
   const priorita = [...voci].sort((a, b) => (a.ordine ?? 9) - (b.ordine ?? 9));
@@ -118,19 +118,19 @@ function Messaggi({ zona, onApriPermessi }) {
       <AvvisoPermessi onApri={onApriPermessi} />
       <Tabs tabs={FILTRI} value={filtro} onChange={setFiltro} />
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione.</Stato>
-      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} />)}
+      {lista.map((c) => <Messaggio key={c.id} c={c} priorita={priorita} motivazioni={motivazioni} apertaIniziale={c.id === focusId} />)}
     </>
   );
 }
 
 // Archivio: segnalazioni chiuse della zona (sola consultazione).
-function Archivio({ zona }) {
+function Archivio({ zona, focusId }) {
   const { docs, loading, error } = useQuery(() => query(collection(db, 'comunicazioni'), where('zona', '==', zona)), [zona]);
   const lista = docs.filter((c) => c.stato === 'chiuso').sort(perData);
   return (
     <>
       <Stato loading={loading} error={error} vuoto={!lista.length}>Nessuna segnalazione chiusa.</Stato>
-      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere espandibile />)}
+      {lista.map((c) => <StaffCom key={c.id} c={c} mio="zona" puoScrivere espandibile anchorId={`seg-${c.id}`} apertaIniziale={c.id === focusId} />)}
     </>
   );
 }
@@ -140,17 +140,31 @@ function Pagine() {
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('messaggi');
   useEffect(() => { attivaPush(user.uid).catch(() => {}); }, [user.uid]);
   const zona = profile?.zona;
+  const [focusId, setFocusId] = useState(null);
   const { docs: tutte } = useQuery(() => (zona ? query(collection(db, 'comunicazioni'), where('zona', '==', zona)) : null), [zona]);
   const nlHome = tutte.filter((c) => c.stato !== 'chiuso' && staffNonLetto(c, 'zona')).length;
   const nlArch = tutte.filter((c) => c.stato === 'chiuso' && staffNonLetto(c, 'zona')).length;
   const menu = MENU.map((m) => (m.key === 'messaggi' ? { ...m, count: nlHome } : m.key === 'archivio' ? { ...m, count: nlArch } : m));
+
+  // Notifica da un messaggio: apre la segnalazione (Archivio se chiusa, altrimenti Home).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('n') === 'task' && p.get('c') && tutte.length) {
+      const id = p.get('c');
+      const t = tutte.find((x) => x.id === id);
+      setFocusId(id);
+      vai(t && t.stato === 'chiuso' ? 'archivio' : 'messaggi');
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [tutte]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <ShellStaff menu={menu} page={page} onNavigate={vai} sub={zona ? area(profile) : null}>
+    <ShellStaff menu={menu} page={page} onNavigate={(k) => { setFocusId(null); vai(k); }} sub={zona ? area(profile) : null}>
       {page !== 'account' && !zona && <p className="card">Nessuna zona assegnata: contatta la stazione operativa.</p>}
-      {page === 'messaggi' && zona && <Messaggi zona={zona} onApriPermessi={() => vai('account')} />}
+      {page === 'messaggi' && zona && <Messaggi zona={zona} onApriPermessi={() => vai('account')} focusId={focusId} />}
       {page === 'utenti' && zona && <GestioneUtenti zona={zona} />}
       {page === 'comunica' && zona && <Broadcast ambito="zona" />}
-      {page === 'archivio' && zona && <Archivio zona={zona} />}
+      {page === 'archivio' && zona && <Archivio zona={zona} focusId={focusId} />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />
     </ShellStaff>
