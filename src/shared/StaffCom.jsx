@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { collection, query, where } from 'firebase/firestore';
+import { db } from './firebase.js';
+import { useQuery } from './hooks.js';
 import { Allegati } from './ui.jsx';
 import { Autore, AutoreNome } from './Autore.jsx';
 import { Chat } from './Chat.jsx';
@@ -34,6 +37,14 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
   const [chat, setChat] = useState(false);
   const ref = useRef(null);
 
+  // Indicatore "non letto" per lo staff: messaggi da altri ruoli ancora da leggere.
+  // All'apertura la chat li segna letti e il pallino sparisce.
+  const { docs: nonLetti } = useQuery(
+    () => query(collection(db, 'comunicazioni', c.id, 'messaggi'), where('letto', '==', false)),
+    [c.id]
+  );
+  const haNonLetti = nonLetti.some((m) => m.da !== mio);
+
   // Deep-link dalla mappa: apri e scorri fino alla scheda.
   useEffect(() => {
     if (apertaIniziale && ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -60,6 +71,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
               <Prio p={c.priorita} />
             </span>
           </span>
+          {haNonLetti && !open && <span className="pallino rosso" title="Messaggi non letti" aria-label="Messaggi non letti" />}
           <span className="ecard-arrow"><ChevronDown size={20} /></span>
         </div>
         <div className="ecard-body">
@@ -81,6 +93,7 @@ export function StaffCom({ c, mio, puoScrivere, azioni, onVisualizza, espandibil
       <header className="card-head">
         <time>{dataBreve(c.createdAt)} · id: {c.numero ?? '…'}</time>
         <span className="row" style={{ gap: '.4rem' }}>
+          {haNonLetti && !chat && <span className="pallino rosso" title="Messaggi non letti" aria-label="Messaggi non letti" />}
           <Prio p={c.priorita} />
           <Consegna consegna={c.consegna} />
           <StatoBadge c={c} />
