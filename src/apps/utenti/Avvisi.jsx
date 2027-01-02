@@ -3,8 +3,8 @@ import { collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
-import { Stato, errore } from '@shared/ui.jsx';
-import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX, Megaphone } from '@shared/icons.jsx';
+import { Allegati, Stato, errore } from '@shared/ui.jsx';
+import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX, Megaphone, MapPin } from '@shared/icons.jsx';
 import { dataIt, dataBreve, idPubblico } from '@shared/stati.js';
 
 // Icona di stato: aperto (giallo), chiuso (verde), rifiutato (rosso).
@@ -76,6 +76,12 @@ function GruppoCard({ comId, items, onOpen }) {
                 <strong>{a.titolo}</strong>
               </div>
               {a.testo && <div className="small">{a.testo}</div>}
+              {a.coordinate && (
+                <div className="small"><MapPin size={13} />{' '}
+                  <a href={`https://maps.google.com/?q=${a.coordinate.lat},${a.coordinate.lng}`} target="_blank" rel="noreferrer">{a.coordinate.lat}, {a.coordinate.lng}</a>
+                </div>
+              )}
+              {a.allegati?.length > 0 && <Allegati items={a.allegati} />}
               <div className="small muted">{dataIt(a.createdAt)}</div>
             </div>
           ))}
@@ -162,7 +168,14 @@ function BroadcastCard({ a, apriSubito }) {
       </div>
       {aperta && (
         <div className="collapse-body">
-          <div className="testo">{a.testo}</div>
+          {a.testo && <div className="testo">{a.testo}</div>}
+          {a.coordinate && (
+            <div className="small" style={{ marginTop: '.4rem' }}>
+              <MapPin size={13} />{' '}
+              <a href={`https://maps.google.com/?q=${a.coordinate.lat},${a.coordinate.lng}`} target="_blank" rel="noreferrer">{a.coordinate.lat}, {a.coordinate.lng}</a>
+            </div>
+          )}
+          <Allegati items={a.allegati} />
         </div>
       )}
     </article>

@@ -210,6 +210,7 @@ exports.onBroadcast = onDocumentCreated('broadcast/{id}', async (event) => {
       destUid: d.id, titolo: title, testo: b.testo || '',
       broadcast: true, ambito: b.ambito || '', broadcastId: bid,
       autoreNome: b.autoreNome || '', comId: null,
+      allegati: b.allegati || [], coordinate: b.coordinate || null,
       letto: false, createdAt: FieldValue.serverTimestamp(),
     });
     if (++pending === 400) { await batch.commit(); batch = db.batch(); pending = 0; }
