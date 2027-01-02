@@ -16,7 +16,8 @@ import { Broadcast } from '@shared/Broadcast.jsx';
 import { UtenzaForm } from '@shared/Utenze.jsx';
 import { attivaPush } from '@shared/push.js';
 import { Field, Stato, Tabs, errore } from '@shared/ui.jsx';
-import { perData, luogo } from '@shared/stati.js';
+import { perData, luogo, idPubblico } from '@shared/stati.js';
+import { StatUtenti } from '@shared/StatUtenti.jsx';
 import { Radar } from './Radar.jsx';
 
 const MENU = [
@@ -24,6 +25,7 @@ const MENU = [
   { key: 'radar', label: 'Radar', Ico: RadarIco },
   { key: 'comunica', label: 'Comunica', Ico: Send },
   { key: 'archivio', label: 'Archivio', Ico: Archive },
+  { key: 'utenti', label: 'Utenti', Ico: Users },
   { key: 'responsabili', label: 'Responsabili', Ico: Users },
   { key: 'account', label: 'Account', Ico: User },
 ];
@@ -123,8 +125,43 @@ function Responsabili() {
   );
 }
 
+// Utenti del comune: riepilogo + elenco (solo consultazione, identità anonima).
+function UtentiComune({ comune }) {
+  const [q, setQ] = useState('');
+  const { docs, loading, error } = useQuery(
+    () => (comune ? query(collection(db, 'users'), where('role', '==', 'utente'), where('comune', '==', comune)) : null),
+    [comune]
+  );
+  const tutti = [...docs].sort((a, b) => ms2(b.ultimoAccesso) - ms2(a.ultimoAccesso));
+  const t = q.trim().toLowerCase();
+  const lista = t ? tutti.filter((u) => `${idPubblico(u.id)} ${u.zonaNome || ''}`.toLowerCase().includes(t)) : tutti;
+  return (
+    <>
+      <StatUtenti docs={tutti} />
+      {!comune && <p className="card">Nessun comune assegnato a questa stazione.</p>}
+      <Field label="Cerca per ID o zona">
+        <input type="search" placeholder="Es. A1B2C3, Centro…" value={q} onChange={(e) => setQ(e.target.value)} />
+      </Field>
+      <Stato loading={loading} error={error} vuoto={!tutti.length}>Nessun utente nel comune.</Stato>
+      {tutti.length > 0 && (lista.length
+        ? lista.map((u) => (
+          <div key={u.id} className="resp-card">
+            <div className="resp-info">
+              <strong>#{idPubblico(u.id)}</strong>
+              <div className="muted small">{u.zonaNome || u.zona || 'Zona non assegnata'}</div>
+            </div>
+            <span className={`chip-stato ${u.completato ? 'cs-ok' : 'cs-ko'}`}>{u.completato ? 'Attivo' : 'Non attivo'}</span>
+          </div>
+        ))
+        : <p className="muted small">Nessun utente trovato per «{q}».</p>)}
+    </>
+  );
+}
+
+const ms2 = (t) => t?.toMillis?.() ?? 0;
+
 function Pagine() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { page, vai, chiediEsci, resta, esci } = usePaginaStorica('comunicazioni');
   const [focusId, setFocusId] = useState(null);
   const [focusApri, setFocusApri] = useState(false);
@@ -160,6 +197,7 @@ function Pagine() {
       {page === 'radar' && <Radar onApri={apriSegnalazione} />}
       {page === 'comunica' && <Broadcast ambito="comune" />}
       {page === 'responsabili' && <Responsabili />}
+      {page === 'utenti' && <UtentiComune comune={profile?.comune} />}
       {page === 'archivio' && <Archivio focusId={focusId} focusApri={focusApri} />}
       {page === 'account' && <Account />}
       <ConfermaEsci aperto={chiediEsci} onSi={esci} onNo={resta} />

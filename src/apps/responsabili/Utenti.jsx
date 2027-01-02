@@ -6,6 +6,7 @@ import { useQuery } from '@shared/hooks.js';
 import { APP_NOME, APP_USER_URL, INVITO_DEFAULT } from '@shared/branding.js';
 import { Field, Stato, errore, toast } from '@shared/ui.jsx';
 import { giorniDaAccesso, probabileDisinstallazione } from '@shared/stati.js';
+import { StatUtenti } from '@shared/StatUtenti.jsx';
 import { Unplug, ArrowRightLeft, LockOpen, MessageSquare, WhatsApp, Plus, ChevronDown, Trash2, Bell, MapPin, Pencil } from '@shared/icons.jsx';
 
 // Cache geocodifica condivisa tra le righe (evita richieste doppie a ogni re-render).
@@ -277,6 +278,7 @@ export function GestioneUtenti({ zona }) {
     : tutti;
   return (
     <>
+      <StatUtenti docs={tutti} />
       <Registra />
       <h3>Lista utenti</h3>
       <Field label="Cerca per nome, cognome o telefono">

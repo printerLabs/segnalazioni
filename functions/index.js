@@ -1,4 +1,4 @@
-const { onDocumentWritten, onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onDocumentWritten, onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
 const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const { setGlobalOptions } = require('firebase-functions/v2');
 const admin = require('firebase-admin');
@@ -217,8 +217,20 @@ exports.onBroadcast = onDocumentCreated('broadcast/{id}', async (event) => {
   }
   if (pending > 0) await batch.commit();
 
+  // Contatori mostrati allo staff: destinatari e (in seguito) visualizzazioni.
+  await event.data.ref.set({ inviati: docs.length, visti: 0 }, { merge: true });
+
   // Deep link: apre la pagina Avvisi cittadini e mostra il popup "Avviso Comunale Importante!!".
   return push(docs, title, breve(b.testo), `/?n=avvisicitt&b=${bid}`);
+});
+
+// Quando un destinatario apre un avviso broadcast (letto: false -> true), aggiorna il contatore "visti".
+exports.onAvvisoLetto = onDocumentUpdated('avvisi/{id}', async (event) => {
+  const before = event.data.before.data();
+  const after = event.data.after.data();
+  if (!after || !after.broadcast || !after.broadcastId) return null;
+  if (before.letto || !after.letto) return null;
+  return db.doc(`broadcast/${after.broadcastId}`).set({ visti: FieldValue.increment(1) }, { merge: true });
 });
 
 // ---------------------------------------------------------------- utenze

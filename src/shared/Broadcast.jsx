@@ -108,6 +108,10 @@ export function Broadcast({ ambito }) {
             <button className="icon" aria-label="Elimina" onClick={() => elimina(b.id)}><Trash2 size={16} /></button>
           </header>
           <div className="muted small">{b.ambito === 'zona' ? `Zona: ${b.zonaNome || b.zona}` : `Comune: ${b.comuneNome || b.comune}`}</div>
+          <div className="bc-conta small">
+            <span className="bc-chip">Ricevuto da <b>{b.inviati ?? '—'}</b></span>
+            <span className="bc-chip bc-visto">Visto da <b>{b.visti ?? 0}</b></span>
+          </div>
           <p className="testo" style={{ margin: '.35rem 0 0' }}>{b.testo}</p>
           {b.coordinate && <div className="small"><MapPin size={13} /> <a href={`https://maps.google.com/?q=${b.coordinate.lat},${b.coordinate.lng}`} target="_blank" rel="noreferrer">{b.coordinate.lat}, {b.coordinate.lng}</a></div>}
           <Allegati items={b.allegati} />
