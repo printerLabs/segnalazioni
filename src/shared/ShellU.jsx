@@ -3,13 +3,13 @@ import { useAuth } from './auth.jsx';
 import { APP_NOME, STAZIONE_NOME } from './branding.js';
 import { comuneZona, idPubblico } from './stati.js';
 import {
-  House, Search, Plus, Bell, TriangleAlert, Landmark, User, Users, Bookmark, Settings, X, ShieldCheck,
+  House, Search, Plus, Bell, TriangleAlert, Landmark, User, Users, Bookmark, Settings, X, ShieldCheck, Megaphone,
 } from './icons.jsx';
 
 const inizialeCognome = (p) => (p?.cognome ? ` ${p.cognome[0].toUpperCase()}.` : '');
 
 // Layout dell'app utenti: intestazione + menu laterale + barra di navigazione in basso.
-export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, children }) {
+export function ShellU({ page, onNavigate, avvisi = 0, avvisiCitt = 0, comunicazioni = 0, children }) {
   const { user, profile } = useAuth();
   const [open, setOpen] = useState(false);
   const go = (k) => { setOpen(false); onNavigate(k); };
@@ -17,6 +17,7 @@ export function ShellU({ page, onNavigate, avvisi = 0, comunicazioni = 0, childr
   const voci = [
     ['home', 'Home', House],
     ['profilo', 'Il mio profilo', User],
+    ['avvisicitt', 'Avvisi cittadini', Megaphone, avvisiCitt],
     ['coordinatori', 'Coordinatori', Users],
     ['comunicazioni', 'Comunicazioni', Landmark, comunicazioni],
     ['archivio', 'Archivio', Bookmark],

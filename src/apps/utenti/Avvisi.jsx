@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { collection, doc, onSnapshot, query, updateDoc, where, writeBatch } from 'firebase/firestore';
 import { db } from '@shared/firebase.js';
 import { useAuth } from '@shared/auth.jsx';
 import { useQuery } from '@shared/hooks.js';
 import { Stato, errore } from '@shared/ui.jsx';
-import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX } from '@shared/icons.jsx';
+import { ChevronDown, ChevronRight, Trash2, Clock, CircleCheck, CircleX, Megaphone } from '@shared/icons.jsx';
 import { dataIt, dataBreve, idPubblico } from '@shared/stati.js';
 
 // Icona di stato: aperto (giallo), chiuso (verde), rifiutato (rosso).
@@ -37,7 +37,8 @@ function GruppoCard({ comId, items, onOpen }) {
   };
 
   const mostraDot = (a) => !a.letto;
-  const titolo = comId ? (seg?.evento || 'Segnalazione') : 'Avvisi generali';
+  const isCitt = items.some((a) => a.broadcast);
+  const titolo = comId ? (seg?.evento || 'Segnalazione') : isCitt ? 'Avvisi cittadini' : 'Avvisi generali';
 
   // Stato: preferisci quello letto dalla segnalazione; in mancanza, deducilo dagli avvisi del gruppo.
   const statoDaAvvisi = () => {
@@ -96,13 +97,14 @@ export function Avvisi({ onOpen }) {
   const gruppi = useMemo(() => {
     const m = new Map();
     for (const a of docs) {
-      const k = a.comId || '__altro__';
+      const k = a.comId || (a.broadcast ? '__citt__' : '__altro__');
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(a);
     }
     return [...m.entries()]
       .map(([k, items]) => ({
-        comId: k === '__altro__' ? null : k,
+        gk: k,
+        comId: k === '__altro__' || k === '__citt__' ? null : k,
         items: [...items].sort((x, y) => (x.createdAt?.toMillis?.() ?? 0) - (y.createdAt?.toMillis?.() ?? 0)),
         ultima: Math.max(...items.map((x) => x.createdAt?.toMillis?.() ?? 0)),
       }))
@@ -127,7 +129,78 @@ export function Avvisi({ onOpen }) {
         )}
       </div>
       <Stato loading={loading} error={error} vuoto={!gruppi.length}>Nessun avviso.</Stato>
-      {gruppi.map((g) => <GruppoCard key={g.comId || '__altro__'} comId={g.comId} items={g.items} onOpen={onOpen} />)}
+      {gruppi.map((g) => <GruppoCard key={g.gk} comId={g.comId} items={g.items} onOpen={onOpen} />)}
+    </>
+  );
+}
+
+// Banner collapse del singolo avviso comunale (broadcast).
+function BroadcastCard({ a, apriSubito }) {
+  const [aperta, setAperta] = useState(false);
+  const ref = useRef(null);
+
+  const segnaLetto = () => { if (!a.letto) updateDoc(doc(db, 'avvisi', a.id), { letto: true }).catch(() => {}); };
+  const apri = () => { const n = !aperta; setAperta(n); if (n) segnaLetto(); };
+
+  // Da notifica ("Apri Subito"): apre il banner, scorre e segna letto.
+  useEffect(() => {
+    if (apriSubito) { setAperta(true); segnaLetto(); if (ref.current) ref.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  }, [apriSubito]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <article ref={ref} className={`card collapse av-citt${!a.letto ? ' non-letto' : ''}`}>
+      <button type="button" className="collapse-head" onClick={apri} aria-expanded={aperta}>
+        <span className="collapse-titolo">
+          {!a.letto && <span className="pallino rosso" aria-label="Non letto" />}
+          <Megaphone size={18} className="av-citt-ico" />
+          <strong>{a.titolo || 'Avviso comunale'}</strong>
+        </span>
+        <ChevronDown size={18} className={`collapse-ico${aperta ? ' aperta' : ''}`} />
+      </button>
+      <div className="collapse-sub muted small">
+        {a.autoreNome ? `${a.autoreNome} · ` : ''}{dataIt(a.createdAt)}
+      </div>
+      {aperta && (
+        <div className="collapse-body">
+          <div className="testo">{a.testo}</div>
+        </div>
+      )}
+    </article>
+  );
+}
+
+// Pagina "Avvisi cittadini": solo le comunicazioni comunali/di zona (broadcast), in banner collapse.
+export function AvvisiCittadini({ targetId }) {
+  const { user } = useAuth();
+  const { docs, loading, error } = useQuery(() => query(collection(db, 'avvisi'), where('destUid', '==', user.uid)), [user.uid]);
+
+  const lista = useMemo(
+    () => docs.filter((a) => a.broadcast).sort((x, y) => (y.createdAt?.toMillis?.() ?? 0) - (x.createdAt?.toMillis?.() ?? 0)),
+    [docs]
+  );
+  // Bersaglio "Apri Subito": l'avviso del broadcast indicato, altrimenti il più recente.
+  const target = targetId ? lista.find((a) => a.broadcastId === targetId) : lista[0];
+
+  const cancellaTutti = async () => {
+    if (!lista.length || !window.confirm('Cancellare tutti gli avvisi cittadini?')) return;
+    try {
+      const b = writeBatch(db);
+      for (const a of lista) b.delete(doc(db, 'avvisi', a.id));
+      await b.commit();
+    } catch (err) { errore(err); }
+  };
+
+  return (
+    <>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2 style={{ margin: 0 }}>Avvisi cittadini</h2>
+        {lista.length > 0 && (
+          <button className="btn small ghost" onClick={cancellaTutti}><Trash2 size={16} /> Cancella tutti</button>
+        )}
+      </div>
+      <p className="muted small">Comunicazioni di sicurezza dal responsabile di zona e dalla centrale operativa.</p>
+      <Stato loading={loading} error={error} vuoto={!lista.length}>Nessun avviso.</Stato>
+      {lista.map((a) => <BroadcastCard key={a.id} a={a} apriSubito={targetId != null && target?.id === a.id} />)}
     </>
   );
 }

@@ -196,11 +196,28 @@ exports.onMessaggio = onDocumentCreated('comunicazioni/{id}/messaggi/{mid}', asy
 // Messaggio broadcast: notifica a tutti gli utenti della zona (responsabile) o del comune (stazione).
 exports.onBroadcast = onDocumentCreated('broadcast/{id}', async (event) => {
   const b = event.data.data();
+  const bid = event.params.id;
   let q = db.collection('users').where('role', '==', 'utente');
   q = b.ambito === 'zona' ? q.where('zona', '==', b.zona) : q.where('comune', '==', b.comune);
   const docs = (await q.get()).docs;
   const title = b.ambito === 'zona' ? 'Avviso dal responsabile' : 'Avviso SIPOL';
-  return push(docs, title, breve(b.testo));
+
+  // Avviso persistente per ogni destinatario: compare negli "Avvisi cittadini" con pallino non letto.
+  let batch = db.batch();
+  let pending = 0;
+  for (const d of docs) {
+    batch.set(db.collection('avvisi').doc(), {
+      destUid: d.id, titolo: title, testo: b.testo || '',
+      broadcast: true, ambito: b.ambito || '', broadcastId: bid,
+      autoreNome: b.autoreNome || '', comId: null,
+      letto: false, createdAt: FieldValue.serverTimestamp(),
+    });
+    if (++pending === 400) { await batch.commit(); batch = db.batch(); pending = 0; }
+  }
+  if (pending > 0) await batch.commit();
+
+  // Deep link: apre la pagina Avvisi cittadini e mostra il popup "Avviso Comunale Importante!!".
+  return push(docs, title, breve(b.testo), `/?n=avvisicitt&b=${bid}`);
 });
 
 // ---------------------------------------------------------------- utenze
